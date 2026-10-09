@@ -94,8 +94,9 @@ https://github.com/ellisnet/CodeBrix.Sdl3/tree/main/tests/CodeBrix.Sdl3.Tests
 
 ## License
 
-CodeBrix.Sdl3 is licensed under the MIT License - see the
-[LICENSE](https://github.com/ellisnet/CodeBrix.Sdl3/blob/main/LICENSE) file.
+CodeBrix.Sdl3 is licensed under MIT AND Zlib: the managed bindings are under the MIT License - see the
+[LICENSE](https://github.com/ellisnet/CodeBrix.Sdl3/blob/main/LICENSE) file - and the bundled SDL3 native
+libraries and the code generated from the SDL3 headers are under the zlib License.
 
 For licensing and provenance information about the open source code included in
 this package, see [THIRD-PARTY-NOTICES.txt](https://github.com/ellisnet/CodeBrix.Sdl3/blob/main/THIRD-PARTY-NOTICES.txt).

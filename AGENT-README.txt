@@ -19,9 +19,9 @@ generated from the SDL3 headers; a thin hand-written layer adds C# conveniences
 (string overloads, SDLBool, typed flag enums, array wrappers, the C macros as
 methods).
 
-Provenance: the bindings are a port of the ppy/SDL3-CS project (MIT), with the
-namespace renamed from "SDL" to "CodeBrix.Sdl3". Do NOT write `using SDL;` -
-that namespace does not exist in this package.
+Namespace: everything is in "CodeBrix.Sdl3". Do NOT write `using SDL;` - that
+namespace does not exist in this package. THIRD-PARTY-NOTICES.txt records where
+the binding source came from.
 
 
 INSTALLATION
