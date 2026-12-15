@@ -5,7 +5,7 @@ repository, by:
 
     sdl3-native-tools/android/build-jar.sh
 
-which compiles the 12 Java sources in
+which compiles the Java sources in
 sdl3-native-tools/SDL/android-project/app/src/main/java/org/libsdl/app/
 (SDLActivity, SDL, SDLSurface, SDLAudioManager, SDLControllerManager,
 HIDDeviceManager, ...) against the Android SDK's android.jar and packs the
@@ -14,54 +14,46 @@ stubs only; nothing from it is in this jar.
 
 It is the Java counterpart of native_libraries/android-{arm64,x64}/libSDL3.so
 (same SDL commit): libSDL3.so's JNI_OnLoad registers the native methods these
-classes declare, and both android-* gates check that all 66 are registered.
+classes declare, and both android-* gates check that all of them are registered.
 
-SDL commit        : a8591d943b7079b17fdd018dc04ec9c71dc94ae4 ("Fix #15985", 2026-07-19)
+SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+                    SDL 3.5.0 development snapshot, CodeBrix name 3.5.0.20261214
 Source            : sdl3-native-tools/SDL/android-project/ (unmodified)
 Patches applied   : none
-Built             : 2026-10-01 22:40:37 UTC
+Built             : 2026-12-15 02:15:54 UTC
 Build duration    : about 1 s
 Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64 (directly on the host)
-JDK               : OpenJDK 25.0.4.1 (Debian package openjdk-25-jdk-headless)
+JDK               : OpenJDK 25.0.5.1 (Debian package openjdk-25-jdk-headless)
 javac             : javac --release 11 -encoding utf8 -classpath android.jar
                     (class file version 55 = Java 11, as SDL's own Gradle project
-                    and the reference jar target)
-jar               : jar --create --date=2026-07-19T00:00:00Z, entries in sorted
+                    targets)
+jar               : jar --create --date=2026-12-14T00:00:00Z, entries in sorted
                     order (timestamps pinned for reproducibility)
-android.jar       : Android SDK platforms;android-37.2 (the highest installed)
-                    sha256 1db2419dbd45457f83b90ef8a7ef41e118174782c9a5c2185b55899df022767f
-                    android-36 and android-37.0 produce a BYTE-IDENTICAL jar
+android.jar       : Android SDK platforms;android-37.2
+                    sha256 2507cf762abe2171a8cb3c289837fc71f2e66e598f396f1cc10bb7dc10020329
 javac output      : two notes only ("Some input files use or override a
                     deprecated API") - no warnings, no errors
 
-Contents          : 50 classes in org/libsdl/app/ + META-INF/MANIFEST.MF
-                    (52 zip entries); full list in output/android/classes.txt
+Contents          : 61 classes in org/libsdl/app/ + META-INF/MANIFEST.MF
+                    (63 zip entries); full list in output/android/classes.txt
                     of a build
-Output SHA-256    : 1b6a9d01d417cc480b5cef31261097f9d49e33af02e45b1e79cc1b7861384d80
-Output size       : 93663 bytes
+Output SHA-256    : 36de86775b6bdfb74f72dac075fb3e6f8ab0a731cafc2009d49ee0d8e6be5b74
+Output size       : 107319 bytes
 
-Reproducibility   : rebuilt 5 times with JDK 25 (against android-36, -37.0 and
-                    -37.2): identical sha256 every time. A different JDK gives a
-                    valid jar with the same class set but different bytes (JDK
-                    21.0.12.1 tried: same 52 entry names, different class bytes
-                    and manifest Created-By).
+Reproducibility   : rebuilt from scratch a second time on 2026-12-14 with the same
+                    JDK and android.jar: identical sha256.
 
-Compared with ppy : ppy/SDL3-CS 2026.722.0 SDL3-CS/Jars/SDL3AndroidBridge.jar
-                    (same commit; JDK 11.0.31 Microsoft; 93,106 bytes; 53 entries,
-                    51 classes). Same public/protected API in all 34 named
-                    classes (javap -protected: identical). ppy has ONE extra class,
-                    HIDDeviceBLESteamController$5 - the synthetic switch-map
-                    holder JDK 11's javac emits for a switch over an enum; javac
-                    21+ compiles the same switch without it. Other javap -p
-                    differences are compiler-synthetic only (anonymous-class
-                    constructor signatures; the $values() helper javac 15+ adds
-                    to enums).
+Previous build    : SDL a8591d9 (2026-10-01): 107319 bytes,
+                    61 classes in org/libsdl/app/ + META-INF/MANIFEST.MF. SDL's Java sources changed
+                    between the two commits (12 files), so the jar and both
+                    libSDL3.so files were rebuilt together.
 
 Runtime tests     : UNRUN - no Android device or emulator was used.
 
-Packing           : <EmbeddedJar> on the net10.0-android target framework only.
+Packing           : <EmbeddedJar> on the android target framework only
+                    (net11.0-android37.1).
 
-Vendored on       : 2026-10-01
+Vendored on       : 2026-12-14
 
 SDL, including these Java sources, is licensed under the zlib license,
 Copyright (C) 1997-2026 Sam Lantinga (sdl3-native-tools/SDL/LICENSE.txt). See

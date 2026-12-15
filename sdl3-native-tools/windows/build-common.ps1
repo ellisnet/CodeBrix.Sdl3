@@ -91,6 +91,9 @@ function Get-SdlWindowsCmakeOptions {
         '-DSDL_SHARED=ON', '-DSDL_STATIC=OFF',
         '-DSDL_TEST_LIBRARY=OFF', '-DSDL_TESTS=OFF', '-DSDL_EXAMPLES=OFF',
         '-DSDL_INSTALL=OFF',
+        # No crossover between SDL3 and WebGPU (Jeremy, 2026-12-15): never build Dawn into SDL,
+        # whatever SDL's default becomes. Test-NoWebGpu checks the summary.
+        '-DSDL_WEBGPU=OFF',
         "-DSDL_REVISION=$($Pins['SDL_REVISION_STRING'])",
         '-DCMAKE_C_FLAGS_RELEASE=/O2 /Ob2 /DNDEBUG /Z7',
         '-DCMAKE_CXX_FLAGS_RELEASE=/O2 /Ob2 /DNDEBUG /Z7',
@@ -440,6 +443,19 @@ function Build-SmokeTest {
 # THE GATE. The same checks as the Linux build, expressed with the tools Windows has.
 # Returns the smoke test's output lines (for BUILD-INFO.txt).
 # ---------------------------------------------------------------------------------------------
+# SDL's own CMake summary must report SDL_WEBGPU OFF: no WebGPU (Dawn) is ever compiled into SDL.
+function Test-NoWebGpu {
+    param([Parameter(Mandatory)][string] $OutDir)
+    $summary = Join-Path $OutDir 'cmake-summary.txt'
+    if (-not (Test-Path -LiteralPath $summary)) {
+        Add-GateFail 'cmake-summary.txt is missing, so SDL_WEBGPU OFF cannot be confirmed'
+        return
+    }
+    $line = Get-Content -LiteralPath $summary | Where-Object { $_ -match '^\s*SDL_WEBGPU\s+\(Wanted:' } | Select-Object -First 1
+    if ($line -and $line -match ':\s*OFF\s*$') { Add-GatePass 'SDL_WEBGPU is OFF (no WebGPU / Dawn in SDL)' }
+    else { Add-GateFail "SDL's CMake summary does not show SDL_WEBGPU OFF ('$line') - WebGPU must never be compiled into SDL" }
+}
+
 function Test-Sdl3Dll {
     param(
         [Parameter(Mandatory)][string]    $DllPath,             # the STAGED dll (the file that ships)
@@ -713,6 +729,7 @@ see README.txt, PREREQUISITES. (The check reads this instance's filesystem on pu
     $machineName = if ($ExpectedMachine -eq 0xAA64) { 'ARM64' } else { 'x64' }
     $smokeOutput = Test-Sdl3Dll -DllPath $dllPath -ExpectedMachine $ExpectedMachine -ExpectedMachineName $machineName `
                                 -SymPath $symPath -Pins $pins -GateDir $gateDir -CanRunTargetBinaries $CanRun
+    Test-NoWebGpu -OutDir $outDir
 
     $complete = ($script:GateFailures.Count -eq 0)
     $gateStatus = if ($complete) { 'COMPLETE - every check ran and passed' }

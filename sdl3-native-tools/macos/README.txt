@@ -16,7 +16,8 @@ sdl3-native-tools/macos - building libSDL3.dylib for osx-arm64 and osx-x64
     WHAT SHIPS TODAY: the osx-arm64 and osx-x64 libSDL3.dylib in
     ../../native_libraries/<rid>/ were NOT built by these scripts. They are
     ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet package, which built them from
-    the same SDL commit (Jeremy's ruling, 2026-10-01); each has a
+    the previous SDL snapshot, a8591d9 - ../SDL is now 5b2815e (3.5.0.20261214),
+    so they are due for a rebuild (Jeremy's ruling, 2026-10-01); each has a
     libSDL3.dylib.provenance.txt beside it. These scripts exist so that both
     RIDs can be rebuilt from this repository alone. Run them when convenient;
     adopt a result only if its gate passes. <<<
@@ -119,6 +120,8 @@ build-common.sh copies ../SDL to /tmp, applies any patches from ../patches
 (none), and configures the copy with cmake + ninja: Release, SDL_SHARED=ON,
 SDL_STATIC=OFF, tests, test library and examples OFF, SDL_INSTALL=OFF,
 SDL_FRAMEWORK=OFF (a plain dylib, not a .framework), SDL_RPATH=OFF,
+SDL_WEBGPU=OFF (SDL already excludes WebGPU on Apple platforms; passed so all
+four routes say the same),
 SDL_REVISION pinned to pins.env's string (the scratch copy has no .git),
 CMAKE_OSX_ARCHITECTURES=<the slice> and CMAKE_OSX_DEPLOYMENT_TARGET=<its floor>
 (also exported as MACOSX_DEPLOYMENT_TARGET), and -g so there is DWARF for the
@@ -223,7 +226,10 @@ A build that fails any check exits non-zero and must not be adopted.
      video driver (no window server needed), creates a hidden window and a
      renderer, clears to a known colour, reads a pixel back, and quits.
 
- 10. Revision - SDL_GetRevision() must be SDL-3.5.0-a8591d9.
+ 10. Revision - SDL_GetRevision() must be SDL-3.5.0-5b2815e (pins.env).
+
+ 11. No WebGPU - cmake-summary.txt must not show SDL_WEBGPU ON (the option is
+     unavailable on Apple platforms, so OFF or absent both pass).
 
   On a cross route whose target cannot execute (osx-arm64 on Intel; osx-x64 on
   Apple Silicon without Rosetta), checks 9 and 10 cannot run. That is
@@ -242,7 +248,7 @@ the slice, then:
     ./smoke-test "$PWD/libSDL3.dylib" 3005000
 
 It must end with "SMOKE TEST PASSED" and print
-"SDL_GetRevision  : SDL-3.5.0-a8591d9". Record the result in
+"SDL_GetRevision  : SDL-3.5.0-5b2815e". Record the result in
 ../BUILD-PROVENANCE.txt and in BUILD-INFO.txt's "Gate status" line. Better
 still, run the script natively on that Mac and adopt the fully gated build.
 

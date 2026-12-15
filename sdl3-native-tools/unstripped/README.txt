@@ -29,16 +29,14 @@ Verify any file two ways:
      ../linux/README.txt, TROUBLESHOOTING. For Android, the NDK's
      llvm-readelf -n works as well as binutils readelf -n.)
 
-STORED SO FAR (build-ids, each verified equal to its shipped twin's):
+STORED SO FAR (build-ids, each verified equal to its shipped twin's; all from
+SDL 5b2815e, built 2026-12-14):
 
-  linux-x64      b98b1577d53a87c9867e387c5ef1fdd2cf649dca   (verified 2026-10-01)
-  linux-arm64    8e0ff562538a3f04b099d941e9edf13b69606509   (verified 2026-10-01)
-  linux-riscv64  38ffc84a8bb11b9cabdae4206bd1a4abafd25baa   (verified 2026-10-01)
-  android-arm64  434b17e6da9f987669cccb1f19de059b8b4b4add   (verified 2026-10-01)
-  android-x64    c06c705695b78f6fc75122bbaa758b4a7b39445d   (verified 2026-10-01)
-
-(linux-x64 and linux-arm64 were rebuilt the same day with the vendored libdecor
-header; the twins and ids above are those rebuilds.)
+  linux-x64      42dd2dbd28c03ba252ac551d8a7714d997cac2e3   (verified 2026-12-14)
+  linux-arm64    1b1485f7505d0e6bf8e85cea5f46157b2b6d1120   (verified 2026-12-14)
+  linux-riscv64  c7d153d5dbb065d19ac4850329fd812ae5b2ab9f   (verified 2026-12-14)
+  android-arm64  6ae0cf4862dde83f56977dcfb9ce7b82e8c04fe6   (verified 2026-12-14)
+  android-x64    81703c6d643c8703317134bf65e0447f3a627d8e   (verified 2026-12-14)
 
 ADOPTED, NOT BUILT HERE - nothing to store
 --------------------------------------------------------------------------------

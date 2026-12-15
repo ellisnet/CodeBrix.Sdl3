@@ -352,6 +352,14 @@ else
 fi
 echo "  dlopen() sonames referenced: $DLOPEN_SONAMES"
 
+# 5j. No WebGPU in SDL (no SDL3 / WebGPU crossover - see pins.env, SDL_CMAKE_OPTIONS): SDL's own
+#     CMake summary must report SDL_WEBGPU OFF.
+if printf '%s\n' "$SUMMARY_FULL" | grep -Eq 'SDL_WEBGPU[[:space:]]+\(Wanted: [A-Z]+\): OFF'; then
+    pass "SDL_WEBGPU is OFF (no WebGPU / Dawn in SDL)"
+else
+    fail "SDL's CMake summary does not show SDL_WEBGPU OFF - WebGPU must never be compiled into SDL"
+fi
+
 if [ "$FAILED" -ne 0 ]; then
     echo
     echo "VERIFICATION FAILED for $TARGET_RID. output/$TARGET_RID is left in place for inspection,"

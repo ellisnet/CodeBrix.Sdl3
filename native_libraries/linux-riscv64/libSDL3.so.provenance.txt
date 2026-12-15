@@ -1,4 +1,4 @@
-libSDL3.so -- Linux riscv64 (linux-riscv64)
+libSDL3.so -- Linux RISC-V 64 (linux-riscv64)
 ================================================================================
 This binary was BUILT HERE, from the SDL source snapshot vendored in this
 repository, by:
@@ -6,42 +6,36 @@ repository, by:
     sdl3-native-tools/linux/build.sh riscv64   (-> container-build.sh)
 
 inside a digest-pinned manylinux container with the network DISABLED. Nothing
-was downloaded; the build reaches nothing outside this repository. Re-running
-that script reproduces this binary (linux-x64 was rebuilt from scratch and came
-out byte-identical; see sdl3-native-tools/BUILD-PROVENANCE.txt).
+was downloaded; the build reaches nothing outside this repository.
+Re-running that script reproduces this binary: it was built from scratch again
+on 2026-12-15 with -DSDL_WEBGPU=OFF passed explicitly (already SDL's default)
+and came out byte-identical, stripped and unstripped.
 
-SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release)
-SDL commit        : a8591d943b7079b17fdd018dc04ec9c71dc94ae4 ("Fix #15985", 2026-07-19)
-                    the same commit ppy/SDL3-CS 2026.722.0's bindings and
-                    binaries were made from
+SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
+                    CodeBrix name 3.5.0.20261214
+SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+                    SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
 Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
 Patches applied   : none
-Vendored headers  : none (all headers from the image's own packages)
-libdecor          : the image's own libdecor-devel-0.2.2-5.el10 (dlopen()ed as
-                    libdecor-0.so.0; SDL_LIBDECOR_VERSION 0.2.2)
-SDL_GetRevision() : SDL-3.5.0-a8591d9
+SDL_GetRevision() : SDL-3.5.0-5b2815e
 
-Built             : 2026-10-01 22:33:10 UTC
-Build duration    : 456s (wall clock inside the container)
-Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64, podman 5.4.2, under qemu-user emulation
+Built             : 2026-12-15 19:31:46 UTC
+Build duration    : 441s (wall clock inside the container)
+Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64, podman
 Network           : DISABLED during this build (interfaces: lo)
 Derived image     : codebrix-sdl3-build-riscv64
-Base image        : quay.io/pypa/manylinux_2_39_riscv64:2026.07.19-1
-                    @sha256:04b3acc69a6cebb10ac1252587d202acce6445d91c783d3f92229bb2b2483069
+Base image        : quay.io/pypa/manylinux_2_39_riscv64@sha256:04b3acc69a6cebb10ac1252587d202acce6445d91c783d3f92229bb2b2483069
 Container OS      : Rocky Linux 10.2 (Red Quartz)
-Toolchain         : cc (GCC) 14.3.1 20251022 (Red Hat 14.3.1-4)
-                    GNU ld version 2.41-63.el10
-                    cmake version 4.4.3 (pinned 4.4.3)
-                    ninja 1.13.2.git.kitware.jobserver-pipe-1 (pinned 1.13.2)
-CMake options     : -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_DEPS_SHARED=ON -DSDL_RPATH=OFF
-                    -DSDL_REVISION=SDL-3.5.0-a8591d9
+Compiler          : cc (GCC) 14.3.1 20251022 (Red Hat 14.3.1-4)
+Linker            : GNU ld version 2.41-63.el10
+cmake / ninja     : 4.4.3 (pinned 4.4.3) / 1.13.2.git.kitware.jobserver-pipe-1 (pinned 1.13.2)
+CMake options     : -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_DEPS_SHARED=ON -DSDL_RPATH=OFF -DSDL_WEBGPU=OFF
+                    -DSDL_REVISION=SDL-3.5.0-5b2815e
                     arch options: -DSDL_X11_XSCRNSAVER=OFF
-                    (-DSDL_X11_XSCRNSAVER=OFF: RHEL 10 / Rocky 10 has no
-                    libXScrnSaver-devel; SDL_DisableScreenSaver() on X11 then
-                    relies on the D-Bus screensaver inhibit)
-                    CMAKE_C_FLAGS="-g -ffile-prefix-map=/tmp/codebrix-sdl3-src=SDL -ffile-prefix-map=/tmp/codebrix-sdl3-build=build"
+                    CMAKE_C_FLAGS="-g -ffile-prefix-map=/tmp/codebrix-sdl3-src=SDL -ffile-prefix-map=/tmp/codebrix-sdl3-build=build -ffile-prefix-map=/work=sdl3-native-tools"
                     CMAKE_SHARED_LINKER_FLAGS="-Wl,--build-id=sha1"
                     then strip --strip-unneeded
+Compiler warnings : 0
 
 Backends enabled (SDL's CMake summary; "(dynamic)" = dlopen()ed at run time):
                     Video drivers: dummy kmsdrm(dynamic) offscreen wayland(dynamic) x11(dynamic)
@@ -59,25 +53,29 @@ Drivers reported at run time by the smoke test:
 Architecture      : ELF64, RISC-V
 SONAME            : libSDL3.so.0   (shipped under the unversioned name libSDL3.so,
                     which DllImport("SDL3") probes)
-Dynamic deps      : libc.so.6 libm.so.6 
+Dynamic deps      : libc.so.6 libm.so.6
 glibc floor       : 2.38 (allowed <= 2.39)
-Build-id (sha1)   : 38ffc84a8bb11b9cabdae4206bd1a4abafd25baa
+SDL_* exports     : 1336  (symbol version(s): SDL3_0.0.0)
+Build-id (sha1)   : c7d153d5dbb065d19ac4850329fd812ae5b2ab9f
 
-Output SHA-256    : f47815400f81b6e23c2847a3752d5ccbe40d587aa6db43e7497c757de39d3209
-Output size       : 3297656 bytes
-Unstripped SHA-256: 541664302247713747385050fd174cbec74802284376d41a98f0b0696788922c
-Unstripped size   : 20130024 bytes
+Output SHA-256    : e94e65138ab44b8cd8d11840872cec6a24e584b4e1b221b1895ec9cb902ffc31
+Output size       : 3372888 bytes
+Unstripped SHA-256: 478ba58d0ce78b943e0a4407b7d409b29e35c2b27f9c6b97b49ac5c09496ed91
+Unstripped size   : 20739256 bytes
                     (stored in sdl3-native-tools/unstripped/linux-riscv64/libSDL3.so)
 
 Gate              : ELF class/machine, SONAME, no RPATH/RUNPATH/TEXTREL, required
                     exports, system-only NEEDED, ldd -r clean, glibc floor,
                     matching build-ids, dlopen smoke test (SDL_GetVersion ==
                     3005000, dummy-driver Init, window + renderer, draw and
-                    read-back, Quit) - ALL PASSED (the smoke test executed
-                    the library under qemu-user emulation)
+                    read-back, Quit) - ALL PASSED
 
-Vendored on       : 2026-10-01
+Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
+                    3372888 bytes; glibc floor 2.38 (allowed <= 2.39)
+
+Vendored on       : 2026-12-14
 
 LICENSE-SDL3.txt beside this file is SDL's LICENSE.txt, verbatim. SDL is
 licensed under the zlib license, Copyright (C) 1997-2026 Sam Lantinga. See
 THIRD-PARTY-NOTICES.txt in the repository root.
+================================================================================

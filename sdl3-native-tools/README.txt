@@ -61,12 +61,14 @@ FOLDER MAP
                           editing it
 
   SDL/                    THE VENDORED UPSTREAM SOURCE - an unmodified snapshot
-                          of SDL at commit a8591d943b7079b17fdd018dc04ec9c71dc94ae4
-                          (version header 3.5.0, zlib), including
+                          of SDL main at commit
+                          5b2815e50c4f1f44875cf2eb40d421ca5fe41eef (2026-12-14,
+                          version header 3.5.0, CodeBrix name 3.5.0.20261214,
+                          zlib), including
                           android-project/ (the Java sources of the Android
                           bridge jar) and SDL's own wayland-protocols/.
                           UPSTREAM.txt records the URL, commit, dates, the exact
-                          copy command, a tree checksum, and the 14 files that
+                          copy command, a tree checksum, and the 19 files that
                           must be committed with `git add -f`. Never edited - if
                           a build ever needs a change it goes in patches/
   patches/                local changes to the vendored source, applied at build
@@ -138,8 +140,8 @@ THE NINE RUNTIME IDENTIFIERS
 
 The three Linux RIDs, the two Android RIDs and the Android bridge jar are
 BUILT HERE from SDL/. For the first published version the Windows and macOS
-binaries are ADOPTED from ppy/SDL3-CS 2026.722.0, which built them from this
-same SDL commit (Jeremy's ruling, 2026-10-01); the scripts that rebuild them
+binaries are ADOPTED from ppy/SDL3-CS 2026.722.0, which built them from the
+previous SDL snapshot, a8591d9 (Jeremy's ruling, 2026-10-01); the scripts that rebuild them
 from SDL/ live in windows/ and macos/ all the same, so every target can be
 rebuilt from this repository alone.
 BUILD-PROVENANCE.txt says, per RID, which route each shipped binary took.
@@ -162,14 +164,22 @@ collides with any other package that ships one there.
 
 THE VENDORED COMMIT
 --------------------------------------------------------------------------------
-  SDL commit a8591d943b7079b17fdd018dc04ec9c71dc94ae4 ("Fix #15985",
-  2026-07-19), version header 3.5.0 - a development snapshot, NOT a tagged SDL
-  release. zlib.
+  SDL commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion
+  that was queued before our warp on macOS", 2026-12-14), SDL's main branch,
+  version header 3.5.0 - a development snapshot, NOT a tagged SDL release.
+  CodeBrix name: 3.5.0.20261214. zlib.
 
-It is the commit ppy/SDL3-CS 2026.722.0 pins, so the managed bindings in
-CodeBrix.Sdl3 (ported from that release), this source and every shipped native
-describe one C API. SDL/UPSTREAM.txt explains the choice and records how to
-verify the snapshot against upstream.
+It was the newest commit on SDL main on 2026-12-14 (Jeremy's ruling): the
+repository moves to the tagged 3.6.0 when there is one. The C# bindings are
+regenerated against it (../tools/sdl3_binding_generation/) and every native
+is rebuilt from it, so the bindings, this source and every shipped native
+describe one C API. On 2026-12-14 the bindings were regenerated and the Linux
+and Android natives rebuilt from it; the Windows and macOS binaries are still
+the ones adopted from ppy, built from the previous snapshot
+a8591d943b7079b17fdd018dc04ec9c71dc94ae4, until they are rebuilt on Windows
+and macOS machines - BUILD-PROVENANCE.txt says which.
+SDL/UPSTREAM.txt explains the choice and records how to verify the snapshot
+against upstream.
 
 
 LICENCES AND NOTICES

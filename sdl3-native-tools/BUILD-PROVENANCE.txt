@@ -12,14 +12,49 @@ be asked. Every time a binary is adopted into ../native_libraries/<rid>/, its
 section here is updated from that build's output/<rid>/BUILD-INFO.txt (and the
 <file>.provenance.txt beside the binary is written from the same values).
 
+WHICH SNAPSHOT EACH ENTRY COMES FROM
+--------------------------------------------------------------------------------
+sdl3-native-tools/SDL/ is SDL main at commit
+5b2815e50c4f1f44875cf2eb40d421ca5fe41eef (2026-12-14), CodeBrix name
+3.5.0.20261214, version header 3.5.0 - see SDL/UPSTREAM.txt.
+
+  linux-x64, linux-arm64, linux-riscv64,
+  android-arm64, android-x64, SDL3AndroidBridge.jar
+                    REBUILT here from 5b2815e on 2026-12-14 (entries below).
+  win-x64, win-arm64, osx-x64, osx-arm64
+                    STILL the binaries ADOPTED from ppy/SDL3-CS 2026.722.0,
+                    built from the PREVIOUS snapshot a8591d9. They are rebuilt
+                    from 5b2815e on Windows and macOS machines with the scripts
+                    in windows/ and macos/ (Jeremy's), and their entries are
+                    rewritten then. Until then those four entries are an
+                    accurate record of the shipped files, not of the current
+                    source - and a package should not be published with them.
+
+NO WEBGPU IN ANY SDL BINARY
+--------------------------------------------------------------------------------
+There is no crossover between SDL3 and WebGPU (wgpu, wgpu-native or Dawn) -
+Jeremy, 2026-12-15. Every build route passes -DSDL_WEBGPU=OFF (it is also SDL's
+default outside Emscripten, and unavailable on Apple platforms) and every route's
+gate fails a build whose CMake summary shows SDL_WEBGPU ON. SDL's own Dawn route
+would only do the window-handle lookup and one surface-creation call per window -
+no performance advantage - while linking Dawn into every SDL binary. Applications
+hand the window's OS handles (SDLNativeWindowHandles in the managed library) to
+their WebGPU library instead. SDL still EXPORTS SDL_WGPU_CreateSurface and
+SDL_WGPU_DestroySurface from every binary (SDL exports its whole API); with
+WebGPU compiled out they only report "WebGPU is not supported", and the managed
+bindings do not declare them.
+
 Common to every entry below
 --------------------------------------------------------------------------------
   Source          : sdl3-native-tools/SDL/ - vendored, unmodified upstream snapshot
-  SDL commit      : a8591d943b7079b17fdd018dc04ec9c71dc94ae4 ("Fix #15985",
-                    2026-07-19) - the commit ppy/SDL3-CS 2026.722.0 pins
+  SDL commit      : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion
+                    that was queued before our warp on macOS", 2026-12-14) for
+                    the entries built here; a8591d943b7079b17fdd018dc04ec9c71dc94ae4
+                    ("Fix #15985", 2026-07-19) for the four ADOPTED ones
   SDL version     : 3.5.0 (version header; a development snapshot, NOT a tagged
                     release - see SDL/UPSTREAM.txt)
-  SDL_GetVersion  : 3005000   SDL_GetRevision: SDL-3.5.0-a8591d9
+  SDL_GetVersion  : 3005000   SDL_GetRevision: SDL-3.5.0-5b2815e (built here),
+                    SDL-3.5.0-a8591d9 (adopted)
   Licence         : zlib (SDL/LICENSE.txt, shipped as LICENSE-SDL3.txt beside every
                     binary; see ../THIRD-PARTY-NOTICES.txt)
   Patches applied : NONE. The vendored source is unmodified upstream.
@@ -35,17 +70,15 @@ Linux (the three linux-* entries)
   cmake options   : -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON
                     -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF
                     -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_DEPS_SHARED=ON
-                    -DSDL_RPATH=OFF -DSDL_REVISION=SDL-3.5.0-a8591d9
+                    -DSDL_RPATH=OFF -DSDL_WEBGPU=OFF -DSDL_REVISION=SDL-3.5.0-5b2815e
                     + per-architecture SDL_CMAKE_OPTIONS_<ARCH>: x64 and arm64
                     -DDECOR_0_LIB=libdecor-0.so.0 (+ the vendored libdecor
-                    pkg-config folder on PKG_CONFIG_PATH); riscv64
-                    -DSDL_X11_XSCRNSAVER=OFF
+                    pkg-config folder on PKG_CONFIG_PATH) -DSDL_LIBURING=OFF;
+                    riscv64 -DSDL_X11_XSCRNSAVER=OFF
                     CMAKE_C_FLAGS="-g -ffile-prefix-map=<src>=SDL
                     -ffile-prefix-map=<build>=build -ffile-prefix-map=/work=
                     sdl3-native-tools"; linker -Wl,--build-id=sha1;
                     then strip --strip-unneeded
-                    (ppy's CI for the same commit: -GNinja, Release,
-                    SDL_SHARED=ON, SDL_STATIC=OFF on ubuntu-22.04)
   Backends        : every windowing / audio / input library is dlopen()ed at run
                     time (SDL_DEPS_SHARED=ON); the build only needs its headers.
                     WHICH backends are compiled in therefore depends on the
@@ -57,14 +90,17 @@ Linux (the three linux-* entries)
                     a pkg-config stub; used by linux-x64 and linux-arm64 only,
                     whose AlmaLinux 8 images have no libdecor-devel. Header only:
                     libdecor is dlopen()ed, never linked.
-  Reproducibility : linux-x64 (with the vendored header) was built from scratch
-                    THREE times on 2026-10-01 (runs A, B, C; C with the final
-                    scripts): stripped and unstripped files byte-identical every
-                    time. arm64 and riscv64 were built once each (emulated).
-  Gate            : linux/README.txt, THE VERIFICATION GATE (9 checks: ELF,
+  Reproducibility : linux-x64 is rebuilt from scratch a second time for every
+                    adopted build and must come out byte-identical, stripped and
+                    unstripped (a8591d9: three runs, 2026-10-01; 5b2815e: three
+                    runs, 2026-12-14/15). arm64 and riscv64 run under qemu
+                    emulation on the x86_64 host; at 5b2815e they too were built
+                    twice (the second time with -DSDL_WEBGPU=OFF explicit) and
+                    came out byte-identical.
+  Gate            : linux/README.txt, THE VERIFICATION GATE (10 checks: ELF,
                     SONAME, RPATH/TEXTREL, exports, NEEDED + ldd -r, glibc
                     floor, build-id, ../smoke-test.c against the stripped file,
-                    must-have backend sonames)
+                    must-have backend sonames, SDL_WEBGPU OFF)
 
 BACKEND DIFFERENCES BETWEEN THE LINUX RIDS (recorded, rulings of 2026-10-01)
 --------------------------------------------------------------------------------
@@ -75,12 +111,14 @@ BACKEND DIFFERENCES BETWEEN THE LINUX RIDS (recorded, rulings of 2026-10-01)
     pipewire-devel 0.3.6 is older than SDL's >= 0.3.44 floor, and audio still
     reaches PipeWire through its PulseAudio layer (pipewire-pulse).
   * sndio: OFF everywhere (not packaged in any image).
-  * liburing: ON for riscv64 only (EL8's 1.0.7 has no liburing-ffi); SDL's
-    async I/O otherwise uses its thread pool.
+  * liburing: ON for riscv64 only; SDL's async I/O otherwise uses its thread
+    pool. Up to a8591d9 SDL wanted liburing-ffi, which EL8 lacks, so it was off
+    on x64/arm64 by itself. From 5b2815e SDL accepts EL8's liburing 1.0.7 but
+    then needs a liburing 2.0 function (io_uring_free_probe) and fails to
+    compile, so x64/arm64 now pass -DSDL_LIBURING=OFF explicitly (linux/pins.env)
+    - the same shipped behaviour as before.
   * XScreenSaver extension: OFF for riscv64 only (RHEL 10 has no
     libXScrnSaver-devel); SDL_DisableScreenSaver() there uses D-Bus.
-  ppy's ubuntu-22.04 linux-x64 build of the same commit has libdecor, PipeWire
-  and sndio.
 
 Android (the two android-* entries and the jar)
 --------------------------------------------------------------------------------
@@ -93,13 +131,13 @@ Android (the two android-* entries and the jar)
                     -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON
                     -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF
                     -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_ANDROID_JAR=OFF
-                    -DSDL_REVISION=SDL-3.5.0-a8591d9
+                    -DSDL_WEBGPU=OFF -DSDL_REVISION=SDL-3.5.0-5b2815e
                     C/C++ flags "-g" + -ffile-prefix-map (scratch source, build, NDK)
                     + -fdebug-compilation-dir=build; link flags
                     -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
                     -Wl,--build-id=sha1; then llvm-strip --strip-unneeded
   API floor       : 33 (CodeBrix's Android floor), NOT ppy's/SDL Gradle's 21
-  Only warning    : SDL_androidsensor.c:140 ASensorManager_getInstance deprecated
+  Only warning    : SDL_androidsensor.c:154 ASensorManager_getInstance deprecated
                     (Android 26) - upstream code, both ABIs, harmless
 
 Windows (the two win-* entries)
@@ -107,7 +145,8 @@ Windows (the two win-* entries)
   Route           : ADOPTED, not built here. Both DLLs are the ppy.SDL3-CS
                     2026.722.0 NuGet package's runtimes/win-*/native/SDL3.dll,
                     taken from the local NuGet cache (Jeremy's ruling,
-                    2026-10-01). ppy built them from this same SDL commit.
+                    2026-10-01). ppy built them from SDL a8591d9 - the PREVIOUS
+                    snapshot; they are due to be rebuilt from 5b2815e.
   Package         : https://www.nuget.org/api/v2/package/ppy.SDL3-CS/2026.722.0
                     sha512 zAA8c/eEO9uPds8P6CgrASjH6LZwynHGWb/URdrmONyWE5LjqQ/E7f7WriUqVasHLnY6PTeckM27yG6BZrojZA==
                     (the cache's .nupkg.sha512, re-computed from the .nupkg:
@@ -137,8 +176,9 @@ macOS (the two osx-* entries)
   Route           : ADOPTED, not built here. Both dylibs are the ppy.SDL3-CS
                     2026.722.0 NuGet package's runtimes/osx-*/native/
                     libSDL3.dylib, taken from the local NuGet cache (Jeremy's
-                    ruling, 2026-10-01). ppy built them from this same SDL
-                    commit. Package URL, sha512 and the cache / nupkg-entry /
+                    ruling, 2026-10-01). ppy built them from SDL a8591d9 - the
+                    PREVIOUS snapshot; they are due to be rebuilt from 5b2815e.
+                    Package URL, sha512 and the cache / nupkg-entry /
                     git-tag identity check: as for Windows above.
   ppy's recipe    : macos-latest runner (Apple Silicon - so osx-x64 was a cross
                     build), default Makefile generator,
@@ -157,436 +197,524 @@ macOS (the two osx-* entries)
                     the dylibs
 
 ================================================================================
-linux-x64                                                         BUILT + PASSED
+linux-x64                                   BUILT + PASSED (5b2815e, 2026-12-14)
 ================================================================================
-Built            : 2026-10-01 22:57:26 UTC
-Built by         : linux/build.sh x64 -> container-build.sh
-Build host       : Dell Precision 7770, LMDE 7, x86_64, podman 5.4.2 -
-                   the x86_64 laptop itself (native)
-Duration         : 24s (wall clock inside the container)
-Network          : DISABLED during this build (interfaces: lo)
-Derived image    : codebrix-sdl3-build-x86_64
-Base image       : quay.io/pypa/manylinux_2_28_x86_64@sha256:a61875a2f84cab7df8de222ff12cabc08ff86eb4ad402ac90ba7bdaed9600cca
-Container OS     : AlmaLinux 8.10 (Cerulean Leopard), ldd (GNU libc) 2.28
-Compiler         : cc (GCC) 14.2.1 20250110 (Red Hat 14.2.1-11)
-Linker           : GNU ld version 2.41-4.el8_10.1
-cmake / ninja    : cmake version 4.4.3 (pinned 4.4.3) / 1.13.2.git.kitware.jobserver-pipe-1 (pinned 1.13.2)
-arch options     : -DDECOR_0_LIB=libdecor-0.so.0
+(The same record is ../native_libraries/linux-x64/libSDL3.so.provenance.txt, beside the binary.)
 
--devel packages in the image (rpm --whatprovides; "no package provides" = absent):
-                   libX11-devel                                     required  libX11-devel-1.6.8-9.el8_10
-                   libXext-devel                                    required  libXext-devel-1.3.4-1.el8
-                   libXrandr-devel                                  required  libXrandr-devel-1.5.2-1.el8
-                   libXcursor-devel                                 required  libXcursor-devel-1.1.15-3.el8
-                   libXi-devel                                      required  libXi-devel-1.7.10-1.el8
-                   libXfixes-devel                                  required  libXfixes-devel-5.0.3-7.el8
-                   libxkbcommon-devel                               required  libxkbcommon-devel-0.9.1-1.el8
-                   wayland-devel                                    required  wayland-devel-1.21.0-1.el8
-                   mesa-libGL-devel                                 required  mesa-libGL-devel-23.1.4-4.el8_10.alma.1
-                   mesa-libEGL-devel                                required  mesa-libEGL-devel-23.1.4-4.el8_10.alma.1
-                   alsa-lib-devel                                   required  alsa-lib-devel-1.2.10-2.el8
-                   pulseaudio-libs-devel                            required  pulseaudio-libs-devel-14.0-4.el8
-                   dbus-devel                                       required  dbus-devel-1.12.8-28.el8_10
-                   systemd-devel                                    required  systemd-devel-239-82.el8_10.19
-                   libXScrnSaver-devel                              optional  libXScrnSaver-devel-1.2.3-1.el8
-                   libXtst-devel                                    optional  libXtst-devel-1.2.3-7.el8
-                   wayland-protocols-devel                          optional  wayland-protocols-devel-1.25-1.el8
-                   libdecor-devel                                   optional  no package provides libdecor-devel
-                   mesa-libgbm-devel                                optional  mesa-libgbm-devel-23.1.4-4.el8_10.alma.1
-                   libdrm-devel                                     optional  libdrm-devel-2.4.115-2.el8
-                   pipewire-devel                                   optional  pipewire-devel-0.3.6-1.el8
-                   ibus-devel                                       optional  ibus-devel-1.5.19-15.el8_10
-                   libusb1-devel                                    optional  libusbx-devel-1.0.30-1.el8_10
-                   libusbx-devel                                    optional  libusbx-devel-1.0.30-1.el8_10
-                   jack-audio-connection-kit-devel                  optional  jack-audio-connection-kit-devel-1.9.14-4.el8
-                   pipewire-jack-audio-connection-kit-devel         optional  no package provides pipewire-jack-audio-connection-kit-devel
-                   sndio-devel                                      optional  no package provides sndio-devel
-                   fribidi-devel                                    optional  fribidi-devel-1.0.4-9.el8
-                   libthai-devel                                    optional  libthai-devel-0.1.27-2.el8
-                   liburing-devel                                   optional  liburing-devel-1.0.7-3.el8
+This binary was BUILT HERE, from the SDL source snapshot vendored in this
+repository, by:
 
-Enabled backends (SDL's CMake summary; "(dynamic)" = dlopen()ed at run time):
-                   Video drivers: dummy kmsdrm(dynamic) offscreen wayland(dynamic) x11(dynamic)
-                   X11 libraries: xcursor xdbe xfixes xinput2 xrandr xscrnsaver xshape xsync xtest
-                   Render drivers: gpu ogl ogl_es ogl_es2 vulkan
-                   GPU drivers: openxr vulkan
-                   Audio drivers: alsa(dynamic) disk dummy jack(dynamic) pulseaudio(dynamic)
-                   Joystick drivers: hidapi linux virtual
-                   Camera drivers: dummy v4l2
-Run-time drivers (smoke test):
-                   video drivers    : wayland x11 kmsdrm offscreen dummy evdev
-                   audio drivers    : pulseaudio alsa jack disk dummy
-                   render drivers   : opengl opengles2 opengles vulkan gpu software
-libdecor         : ON via the VENDORED header linux/vendored-headers/libdecor-0/
-                   (libdecor 0.2.2, MIT; AlmaLinux 8 has no libdecor-devel);
-                   SDL_LIBDECOR_VERSION 0.2.2, dlopen()s libdecor-0.so.0; no
-                   libdecor library linked (not in NEEDED)
-Not compiled in  : PipeWire (EL8 pipewire-devel 0.3.6 < SDL's >= 0.3.44; audio
-                   reaches PipeWire through pipewire-pulse), sndio (not
-                   packaged), liburing (EL8 1.0.7 has no liburing-ffi).
+    sdl3-native-tools/linux/build.sh x64   (-> container-build.sh)
 
-File             : libSDL3.so       SONAME libSDL3.so.0
-Size (stripped)  : 4,142,376 bytes
-Size (unstripped): 25,396,576 bytes
-SHA256           : 070bcdf53ee186bedf8e941c72e84295d3f8b7523ad5460b0a5dc012768a96da
-SHA256 unstripped: 06c8d71ca86f2a720ba83f221de05444f0e9bfd894cb7fcb502ed4031f6cf3a1
-Build-id (sha1)  : b98b1577d53a87c9867e387c5ef1fdd2cf649dca
-ELF              : ELF64, Advanced Micro Devices X86-64
-glibc floor      : 2.27 (allowed <= 2.28)
-Dynamic deps     : libc.so.6 libdl.so.2 libm.so.6 libpthread.so.0
-Exports          : 1302  (symbol version(s): SDL3_0.0.0)
-Gate             : ELF class/machine ok, SONAME ok, no RPATH/RUNPATH/TEXTREL,
-                   16/16 required exports, NEEDED system-only, ldd -r clean,
-                   glibc floor ok, build-ids match, smoke test PASSED,
-                   must-have backend sonames present (check 9)
-                   (SDL_GetVersion 3005000, revision SDL-3.5.0-a8591d9, dummy
-                   video Init, window + software renderer, pixel read-back
-                   (18,52,86), Quit)
-First-run fixes  : two, both in the GATE (container-build.sh), neither in the
-                   build: (1) `readelf -n` exits 1 on these files ("Gap in build
-                   notes" - Red Hat annobin notes), which killed the build-id read
-                   under set -e; now tolerated. (2) nm prints versioned names
-                   (SDL_Init@@SDL3_0.0.0), so every required export looked
-                   missing; the @-suffix is now cut before comparing.
-Reproducibility  : this build (with the vendored libdecor header) was made three
-                   times from scratch on 2026-10-01 (runs A, B, C, 22:48-22:57
-                   UTC; C with the final scripts): stripped AND unstripped
-                   byte-identical every time. (The earlier libdecor-less build,
-                   d56c33fd..., was likewise identical across three runs; it is
-                   superseded.) The entry above is run C.
-Adopted into native_libraries/linux-x64/ : YES, 2026-10-01, with SDL's LICENSE.txt
-                   beside it as LICENSE-SDL3.txt and libSDL3.so.provenance.txt;
-                   unstripped twin in unstripped/linux-x64/
+inside a digest-pinned manylinux container with the network DISABLED. Nothing
+was downloaded; the build reaches nothing outside this repository.
+Re-running that script reproduces this binary: it was built from scratch again
+on 2026-12-15 with -DSDL_WEBGPU=OFF passed explicitly (already SDL's default)
+and came out byte-identical, stripped and unstripped.
+
+SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
+                    CodeBrix name 3.5.0.20261214
+SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+                    SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
+Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
+Patches applied   : none
+SDL_GetRevision() : SDL-3.5.0-5b2815e
+
+Built             : 2026-12-15 19:24:21 UTC
+Build duration    : 26s (wall clock inside the container)
+Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64, podman
+Network           : DISABLED during this build (interfaces: lo)
+Derived image     : codebrix-sdl3-build-x86_64
+Base image        : quay.io/pypa/manylinux_2_28_x86_64@sha256:a61875a2f84cab7df8de222ff12cabc08ff86eb4ad402ac90ba7bdaed9600cca
+Container OS      : AlmaLinux 8.10 (Cerulean Leopard)
+Compiler          : cc (GCC) 14.2.1 20250110 (Red Hat 14.2.1-11)
+Linker            : GNU ld version 2.41-4.el8_10.1
+cmake / ninja     : 4.4.3 (pinned 4.4.3) / 1.13.2.git.kitware.jobserver-pipe-1 (pinned 1.13.2)
+CMake options     : -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_DEPS_SHARED=ON -DSDL_RPATH=OFF -DSDL_WEBGPU=OFF
+                    -DSDL_REVISION=SDL-3.5.0-5b2815e
+                    arch options: -DDECOR_0_LIB=libdecor-0.so.0 -DSDL_LIBURING=OFF
+                    CMAKE_C_FLAGS="-g -ffile-prefix-map=/tmp/codebrix-sdl3-src=SDL -ffile-prefix-map=/tmp/codebrix-sdl3-build=build -ffile-prefix-map=/work=sdl3-native-tools"
+                    CMAKE_SHARED_LINKER_FLAGS="-Wl,--build-id=sha1"
+                    then strip --strip-unneeded
+Compiler warnings : 0
+
+Backends enabled (SDL's CMake summary; "(dynamic)" = dlopen()ed at run time):
+                    Video drivers: dummy kmsdrm(dynamic) offscreen wayland(dynamic) x11(dynamic)
+                    X11 libraries: xcursor xdbe xfixes xinput2 xrandr xscrnsaver xshape xsync xtest
+                    Render drivers: gpu ogl ogl_es ogl_es2 vulkan
+                    GPU drivers: openxr vulkan
+                    Audio drivers: alsa(dynamic) disk dummy jack(dynamic) pulseaudio(dynamic)
+                    Joystick drivers: hidapi linux virtual
+                    Camera drivers: dummy v4l2
+Drivers reported at run time by the smoke test:
+                    video drivers    : wayland x11 kmsdrm offscreen dummy evdev
+                    audio drivers    : pulseaudio alsa jack disk dummy
+                    render drivers   : opengl opengles2 opengles vulkan gpu software
+
+Architecture      : ELF64, Advanced Micro Devices X86-64
+SONAME            : libSDL3.so.0   (shipped under the unversioned name libSDL3.so,
+                    which DllImport("SDL3") probes)
+Dynamic deps      : libc.so.6 libdl.so.2 libm.so.6 libpthread.so.0
+glibc floor       : 2.27 (allowed <= 2.28)
+SDL_* exports     : 1336  (symbol version(s): SDL3_0.0.0)
+Build-id (sha1)   : 42dd2dbd28c03ba252ac551d8a7714d997cac2e3
+
+Output SHA-256    : 6ff1d5b215415791161640371c0004e1889c587c5d34d17f602c5178f2b261b0
+Output size       : 4229768 bytes
+Unstripped SHA-256: f9db60d25ab1b915a49f3abb1b9011d0b3b0aea6898c495c1abfba929ce1e50b
+Unstripped size   : 26078544 bytes
+                    (stored in sdl3-native-tools/unstripped/linux-x64/libSDL3.so)
+
+Gate              : ELF class/machine, SONAME, no RPATH/RUNPATH/TEXTREL, required
+                    exports, system-only NEEDED, ldd -r clean, glibc floor,
+                    matching build-ids, dlopen smoke test (SDL_GetVersion ==
+                    3005000, dummy-driver Init, window + renderer, draw and
+                    read-back, Quit) - ALL PASSED
+
+Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
+                    4229768 bytes; glibc floor 2.27 (allowed <= 2.28)
+
+Vendored on       : 2026-12-14
+
+LICENSE-SDL3.txt beside this file is SDL's LICENSE.txt, verbatim. SDL is
+licensed under the zlib license, Copyright (C) 1997-2026 Sam Lantinga. See
+THIRD-PARTY-NOTICES.txt in the repository root.
 
 ================================================================================
-linux-arm64                                                       BUILT + PASSED
+linux-arm64                                 BUILT + PASSED (5b2815e, 2026-12-14)
 ================================================================================
-Built            : 2026-10-01 22:50:21 UTC
-Built by         : linux/build.sh arm64 -> container-build.sh
-Build host       : Dell Precision 7770, LMDE 7, x86_64, podman 5.4.2 -
-                   the same x86_64 laptop, under qemu-user emulation (qemu 10.0.13)
-Duration         : 411s (wall clock inside the container)
-Network          : DISABLED during this build (interfaces: lo)
-Derived image    : codebrix-sdl3-build-aarch64
-Base image       : quay.io/pypa/manylinux_2_28_aarch64@sha256:162c81dfd3efc710732a571717d3c916a6945ebf279e879ddee3243af96fe46f
-Container OS     : AlmaLinux 8.10 (Cerulean Leopard), ldd (GNU libc) 2.28
-Compiler         : cc (GCC) 14.2.1 20250110 (Red Hat 14.2.1-11)
-Linker           : GNU ld version 2.41-4.el8_10.1
-cmake / ninja    : cmake version 4.4.3 (pinned 4.4.3) / 1.13.2.git.kitware.jobserver-pipe-1 (pinned 1.13.2)
-arch options     : -DDECOR_0_LIB=libdecor-0.so.0
+(The same record is ../native_libraries/linux-arm64/libSDL3.so.provenance.txt, beside the binary.)
 
--devel packages in the image (rpm --whatprovides; "no package provides" = absent):
-                   libX11-devel                                     required  libX11-devel-1.6.8-9.el8_10
-                   libXext-devel                                    required  libXext-devel-1.3.4-1.el8
-                   libXrandr-devel                                  required  libXrandr-devel-1.5.2-1.el8
-                   libXcursor-devel                                 required  libXcursor-devel-1.1.15-3.el8
-                   libXi-devel                                      required  libXi-devel-1.7.10-1.el8
-                   libXfixes-devel                                  required  libXfixes-devel-5.0.3-7.el8
-                   libxkbcommon-devel                               required  libxkbcommon-devel-0.9.1-1.el8
-                   wayland-devel                                    required  wayland-devel-1.21.0-1.el8
-                   mesa-libGL-devel                                 required  mesa-libGL-devel-23.1.4-4.el8_10.alma.1
-                   mesa-libEGL-devel                                required  mesa-libEGL-devel-23.1.4-4.el8_10.alma.1
-                   alsa-lib-devel                                   required  alsa-lib-devel-1.2.10-2.el8
-                   pulseaudio-libs-devel                            required  pulseaudio-libs-devel-14.0-4.el8
-                   dbus-devel                                       required  dbus-devel-1.12.8-28.el8_10
-                   systemd-devel                                    required  systemd-devel-239-82.el8_10.19
-                   libXScrnSaver-devel                              optional  libXScrnSaver-devel-1.2.3-1.el8
-                   libXtst-devel                                    optional  libXtst-devel-1.2.3-7.el8
-                   wayland-protocols-devel                          optional  wayland-protocols-devel-1.25-1.el8
-                   libdecor-devel                                   optional  no package provides libdecor-devel
-                   mesa-libgbm-devel                                optional  mesa-libgbm-devel-23.1.4-4.el8_10.alma.1
-                   libdrm-devel                                     optional  libdrm-devel-2.4.115-2.el8
-                   pipewire-devel                                   optional  pipewire-devel-0.3.6-1.el8
-                   ibus-devel                                       optional  ibus-devel-1.5.19-15.el8_10
-                   libusb1-devel                                    optional  libusbx-devel-1.0.30-1.el8_10
-                   libusbx-devel                                    optional  libusbx-devel-1.0.30-1.el8_10
-                   jack-audio-connection-kit-devel                  optional  jack-audio-connection-kit-devel-1.9.14-4.el8
-                   pipewire-jack-audio-connection-kit-devel         optional  no package provides pipewire-jack-audio-connection-kit-devel
-                   sndio-devel                                      optional  no package provides sndio-devel
-                   fribidi-devel                                    optional  fribidi-devel-1.0.4-9.el8
-                   libthai-devel                                    optional  libthai-devel-0.1.27-2.el8
-                   liburing-devel                                   optional  liburing-devel-1.0.7-3.el8
+This binary was BUILT HERE, from the SDL source snapshot vendored in this
+repository, by:
 
-Enabled backends (SDL's CMake summary; "(dynamic)" = dlopen()ed at run time):
-                   Video drivers: dummy kmsdrm(dynamic) offscreen wayland(dynamic) x11(dynamic)
-                   X11 libraries: xcursor xdbe xfixes xinput2 xrandr xscrnsaver xshape xsync xtest
-                   Render drivers: gpu ogl ogl_es ogl_es2 vulkan
-                   GPU drivers: openxr vulkan
-                   Audio drivers: alsa(dynamic) disk dummy jack(dynamic) pulseaudio(dynamic)
-                   Joystick drivers: hidapi linux virtual
-                   Camera drivers: dummy v4l2
-Run-time drivers (smoke test):
-                   video drivers    : wayland x11 kmsdrm offscreen dummy evdev
-                   audio drivers    : pulseaudio alsa jack disk dummy
-                   render drivers   : opengl opengles2 opengles vulkan gpu software
-libdecor         : ON via the vendored header, exactly as linux-x64.
-Not compiled in  : PipeWire, sndio, liburing - the same AlmaLinux 8 limits as
-                   linux-x64.
+    sdl3-native-tools/linux/build.sh arm64   (-> container-build.sh)
 
-File             : libSDL3.so       SONAME libSDL3.so.0
-Size (stripped)  : 3,916,936 bytes
-Size (unstripped): 25,253,328 bytes
-SHA256           : 7abcb8d4f137ebce7495162db2c21314c05ecb583a496b5b4decf9ce5f504f31
-SHA256 unstripped: 3b6b38618af06ba472d0ea981596c4f480e6bef77547d627b985d57b9cfdae6a
-Build-id (sha1)  : 8e0ff562538a3f04b099d941e9edf13b69606509
-ELF              : ELF64, AArch64
-glibc floor      : 2.27 (allowed <= 2.28)
-Dynamic deps     : libc.so.6 libdl.so.2 libm.so.6 libpthread.so.0
-Exports          : 1302  (symbol version(s): SDL3_0.0.0)
-Gate             : ELF class/machine ok, SONAME ok, no RPATH/RUNPATH/TEXTREL,
-                   16/16 required exports, NEEDED system-only, ldd -r clean,
-                   glibc floor ok, build-ids match, smoke test PASSED,
-                   must-have backend sonames present (check 9)
-                   (SDL_GetVersion 3005000, revision SDL-3.5.0-a8591d9, dummy
-                   video Init, window + software renderer, pixel read-back
-                   (18,52,86), Quit)
-First-run fixes  : none beyond the two gate fixes made on linux-x64. Rebuilt
-                   2026-10-01 22:50 UTC with the vendored libdecor header; that
-                   rebuild (above) supersedes the first adopted build (4e92e6a3...).
-                   Its BUILD-INFO.txt dlopen() list predates a record-only regex
-                   fix, so it omits the dotted name libusb-1.0.so.0, which is in
-                   the binary.
-Reproducibility  : not separately re-run (emulated); same scripts and image
-                   scheme as linux-x64, which is byte-reproducible.
-Note             : the smoke test EXECUTED the library under qemu. qemu is not
-                   silicon; running the managed test suite on real arm64
-                   hardware remains worth doing before a release.
-Adopted into native_libraries/linux-arm64/ : YES, 2026-10-01, with SDL's LICENSE.txt
-                   beside it as LICENSE-SDL3.txt and libSDL3.so.provenance.txt;
-                   unstripped twin in unstripped/linux-arm64/
+inside a digest-pinned manylinux container with the network DISABLED. Nothing
+was downloaded; the build reaches nothing outside this repository.
+Re-running that script reproduces this binary: it was built from scratch again
+on 2026-12-15 with -DSDL_WEBGPU=OFF passed explicitly (already SDL's default)
+and came out byte-identical, stripped and unstripped.
+
+SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
+                    CodeBrix name 3.5.0.20261214
+SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+                    SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
+Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
+Patches applied   : none
+SDL_GetRevision() : SDL-3.5.0-5b2815e
+
+Built             : 2026-12-15 19:24:48 UTC
+Build duration    : 417s (wall clock inside the container)
+Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64, podman
+Network           : DISABLED during this build (interfaces: lo)
+Derived image     : codebrix-sdl3-build-aarch64
+Base image        : quay.io/pypa/manylinux_2_28_aarch64@sha256:162c81dfd3efc710732a571717d3c916a6945ebf279e879ddee3243af96fe46f
+Container OS      : AlmaLinux 8.10 (Cerulean Leopard)
+Compiler          : cc (GCC) 14.2.1 20250110 (Red Hat 14.2.1-11)
+Linker            : GNU ld version 2.41-4.el8_10.1
+cmake / ninja     : 4.4.3 (pinned 4.4.3) / 1.13.2.git.kitware.jobserver-pipe-1 (pinned 1.13.2)
+CMake options     : -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_DEPS_SHARED=ON -DSDL_RPATH=OFF -DSDL_WEBGPU=OFF
+                    -DSDL_REVISION=SDL-3.5.0-5b2815e
+                    arch options: -DDECOR_0_LIB=libdecor-0.so.0 -DSDL_LIBURING=OFF
+                    CMAKE_C_FLAGS="-g -ffile-prefix-map=/tmp/codebrix-sdl3-src=SDL -ffile-prefix-map=/tmp/codebrix-sdl3-build=build -ffile-prefix-map=/work=sdl3-native-tools"
+                    CMAKE_SHARED_LINKER_FLAGS="-Wl,--build-id=sha1"
+                    then strip --strip-unneeded
+Compiler warnings : 0
+
+Backends enabled (SDL's CMake summary; "(dynamic)" = dlopen()ed at run time):
+                    Video drivers: dummy kmsdrm(dynamic) offscreen wayland(dynamic) x11(dynamic)
+                    X11 libraries: xcursor xdbe xfixes xinput2 xrandr xscrnsaver xshape xsync xtest
+                    Render drivers: gpu ogl ogl_es ogl_es2 vulkan
+                    GPU drivers: openxr vulkan
+                    Audio drivers: alsa(dynamic) disk dummy jack(dynamic) pulseaudio(dynamic)
+                    Joystick drivers: hidapi linux virtual
+                    Camera drivers: dummy v4l2
+Drivers reported at run time by the smoke test:
+                    video drivers    : wayland x11 kmsdrm offscreen dummy evdev
+                    audio drivers    : pulseaudio alsa jack disk dummy
+                    render drivers   : opengl opengles2 opengles vulkan gpu software
+
+Architecture      : ELF64, AArch64
+SONAME            : libSDL3.so.0   (shipped under the unversioned name libSDL3.so,
+                    which DllImport("SDL3") probes)
+Dynamic deps      : libc.so.6 libdl.so.2 libm.so.6 libpthread.so.0
+glibc floor       : 2.27 (allowed <= 2.28)
+SDL_* exports     : 1336  (symbol version(s): SDL3_0.0.0)
+Build-id (sha1)   : 1b1485f7505d0e6bf8e85cea5f46157b2b6d1120
+
+Output SHA-256    : 66214eac028d0f1f8ea80158fa2f880039ecaef173fd360869083f7f16e8bccd
+Output size       : 3983584 bytes
+Unstripped SHA-256: 861f41a6d8f7f3f1525e2b7cc7fc46f80bd754cefb460ef4a6e26df4bfee7c3d
+Unstripped size   : 25940480 bytes
+                    (stored in sdl3-native-tools/unstripped/linux-arm64/libSDL3.so)
+
+Gate              : ELF class/machine, SONAME, no RPATH/RUNPATH/TEXTREL, required
+                    exports, system-only NEEDED, ldd -r clean, glibc floor,
+                    matching build-ids, dlopen smoke test (SDL_GetVersion ==
+                    3005000, dummy-driver Init, window + renderer, draw and
+                    read-back, Quit) - ALL PASSED
+
+Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
+                    3983584 bytes; glibc floor 2.27 (allowed <= 2.28)
+
+Vendored on       : 2026-12-14
+
+LICENSE-SDL3.txt beside this file is SDL's LICENSE.txt, verbatim. SDL is
+licensed under the zlib license, Copyright (C) 1997-2026 Sam Lantinga. See
+THIRD-PARTY-NOTICES.txt in the repository root.
 
 ================================================================================
-linux-riscv64                                                     BUILT + PASSED
+linux-riscv64                               BUILT + PASSED (5b2815e, 2026-12-14)
 ================================================================================
-Built            : 2026-10-01 22:33:10 UTC
-Built by         : linux/build.sh riscv64 -> container-build.sh
-Build host       : Dell Precision 7770, LMDE 7, x86_64, podman 5.4.2 -
-                   the same x86_64 laptop, under qemu-user emulation (qemu 10.0.13)
-Duration         : 456s (wall clock inside the container)
-Network          : DISABLED during this build (interfaces: lo)
-Derived image    : codebrix-sdl3-build-riscv64
-Base image       : quay.io/pypa/manylinux_2_39_riscv64@sha256:04b3acc69a6cebb10ac1252587d202acce6445d91c783d3f92229bb2b2483069
-Container OS     : Rocky Linux 10.2 (Red Quartz), ldd (GNU libc) 2.39
-Compiler         : cc (GCC) 14.3.1 20251022 (Red Hat 14.3.1-4)
-Linker           : GNU ld version 2.41-63.el10
-cmake / ninja    : cmake version 4.4.3 (pinned 4.4.3) / 1.13.2.git.kitware.jobserver-pipe-1 (pinned 1.13.2)
-arch options     : -DSDL_X11_XSCRNSAVER=OFF
+(The same record is ../native_libraries/linux-riscv64/libSDL3.so.provenance.txt, beside the binary.)
 
--devel packages in the image (rpm --whatprovides; "no package provides" = absent):
-                   libX11-devel                                     required  libX11-devel-1.8.10-1.el10
-                   libXext-devel                                    required  libXext-devel-1.3.6-3.el10
-                   libXrandr-devel                                  required  libXrandr-devel-1.5.4-5.el10
-                   libXcursor-devel                                 required  libXcursor-devel-1.2.1-9.el10
-                   libXi-devel                                      required  libXi-devel-1.8.1-7.el10
-                   libXfixes-devel                                  required  libXfixes-devel-6.0.1-5.el10
-                   libxkbcommon-devel                               required  libxkbcommon-devel-1.7.0-4.el10
-                   wayland-devel                                    required  wayland-devel-1.24.0-1.el10
-                   mesa-libGL-devel                                 required  mesa-libGL-devel-25.2.7-4.el10.rocky.0.1
-                   mesa-libEGL-devel                                required  mesa-libEGL-devel-25.2.7-4.el10.rocky.0.1
-                   alsa-lib-devel                                   required  alsa-lib-devel-1.2.15.3-2.el10
-                   pulseaudio-libs-devel                            required  pulseaudio-libs-devel-17.0-6.el10
-                   dbus-devel                                       required  dbus-devel-1.14.10-5.el10
-                   systemd-devel                                    required  systemd-devel-257-23.el10_2.2.rocky.0.1
-                   libXScrnSaver-devel                              optional  no package provides libXScrnSaver-devel
-                   libXtst-devel                                    optional  libXtst-devel-1.2.4-8.el10
-                   wayland-protocols-devel                          optional  wayland-protocols-devel-1.45-1.el10
-                   libdecor-devel                                   optional  libdecor-devel-0.2.2-5.el10
-                   mesa-libgbm-devel                                optional  mesa-libgbm-devel-25.2.7-4.el10.rocky.0.1
-                   libdrm-devel                                     optional  libdrm-devel-2.4.128-1.el10
-                   pipewire-devel                                   optional  pipewire-devel-1.4.11-1.el10_2.1
-                   ibus-devel                                       optional  ibus-devel-1.5.32-1.el10
-                   libusb1-devel                                    optional  libusb1-devel-1.0.30-1.el10_2
-                   libusbx-devel                                    optional  libusb1-devel-1.0.30-1.el10_2
-                   jack-audio-connection-kit-devel                  optional  no package provides jack-audio-connection-kit-devel
-                   pipewire-jack-audio-connection-kit-devel         optional  pipewire-jack-audio-connection-kit-devel-1.4.11-1.el10_2.1
-                   sndio-devel                                      optional  no package provides sndio-devel
-                   fribidi-devel                                    optional  fribidi-devel-1.0.14-4.el10
-                   libthai-devel                                    optional  libthai-devel-0.1.29-10.el10
-                   liburing-devel                                   optional  liburing-devel-2.12-1.el10
+This binary was BUILT HERE, from the SDL source snapshot vendored in this
+repository, by:
 
-Enabled backends (SDL's CMake summary; "(dynamic)" = dlopen()ed at run time):
-                   Video drivers: dummy kmsdrm(dynamic) offscreen wayland(dynamic) x11(dynamic)
-                   X11 libraries: xcursor xdbe xfixes xinput2 xrandr xshape xsync xtest
-                   Render drivers: gpu ogl ogl_es ogl_es2 vulkan
-                   GPU drivers: openxr vulkan
-                   Audio drivers: alsa(dynamic) disk dummy jack(dynamic) pipewire(dynamic) pulseaudio(dynamic)
-                   Joystick drivers: hidapi linux virtual
-                   Camera drivers: dummy pipewire(dynamic) v4l2
-Run-time drivers (smoke test):
-                   video drivers    : wayland x11 kmsdrm offscreen dummy evdev
-                   audio drivers    : pipewire pulseaudio alsa jack disk dummy
-                   render drivers   : opengl opengles2 opengles vulkan gpu software
-Not compiled in  : XScreenSaver extension (see First-run fix; on X11,
-                   SDL_DisableScreenSaver() then relies on the D-Bus inhibit),
-                   sndio (not packaged). UNLIKE x64/arm64 this RID HAS libdecor
-                   0.2.2, PipeWire 1.4.11 and liburing 2.12.
+    sdl3-native-tools/linux/build.sh riscv64   (-> container-build.sh)
 
-File             : libSDL3.so       SONAME libSDL3.so.0
-Size (stripped)  : 3,297,656 bytes
-Size (unstripped): 20,130,024 bytes
-SHA256           : f47815400f81b6e23c2847a3752d5ccbe40d587aa6db43e7497c757de39d3209
-SHA256 unstripped: 541664302247713747385050fd174cbec74802284376d41a98f0b0696788922c
-Build-id (sha1)  : 38ffc84a8bb11b9cabdae4206bd1a4abafd25baa
-ELF              : ELF64, RISC-V
-glibc floor      : 2.38 (allowed <= 2.39)
-Dynamic deps     : libc.so.6 libm.so.6
-Exports          : 1302  (symbol version(s): SDL3_0.0.0)
-Gate             : ELF class/machine ok, SONAME ok, no RPATH/RUNPATH/TEXTREL,
-                   16/16 required exports, NEEDED system-only, ldd -r clean,
-                   glibc floor ok, build-ids match, smoke test PASSED,
-                   must-have backend sonames present (check 9)
-                   (SDL_GetVersion 3005000, revision SDL-3.5.0-a8591d9, dummy
-                   video Init, window + software renderer, pixel read-back
-                   (18,52,86), Quit)
-First-run fix    : the first run failed at cmake configure: "Couldn't find
-                   dependency package for XSCRNSAVER". RHEL 10 / Rocky 10 dropped
-                   libXScrnSaver-devel and SDL treats a wanted-but-missing X11
-                   extension as an error. pins.env now passes
-                   SDL_CMAKE_OPTIONS_RISCV64="-DSDL_X11_XSCRNSAVER=OFF".
-Reproducibility  : not separately re-run (emulated).
-Scripts          : built before three later script additions (the /work
-                   prefix map, the vendored pkg-config hook - empty for
-                   riscv64 - and gate check 9). Check 9 was applied to this
-                   binary afterwards by hand: all nine must-have sonames
-                   present, libdecor-0.so.0 included. Not rebuilt (ruling
-                   2026-10-01: riscv64 unchanged).
-Note             : the smoke test EXECUTED the library under qemu. Real RISC-V
-                   hardware is still the last word.
-Adopted into native_libraries/linux-riscv64/ : YES, 2026-10-01, with SDL's LICENSE.txt
-                   beside it as LICENSE-SDL3.txt and libSDL3.so.provenance.txt;
-                   unstripped twin in unstripped/linux-riscv64/
+inside a digest-pinned manylinux container with the network DISABLED. Nothing
+was downloaded; the build reaches nothing outside this repository.
+Re-running that script reproduces this binary: it was built from scratch again
+on 2026-12-15 with -DSDL_WEBGPU=OFF passed explicitly (already SDL's default)
+and came out byte-identical, stripped and unstripped.
+
+SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
+                    CodeBrix name 3.5.0.20261214
+SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+                    SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
+Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
+Patches applied   : none
+SDL_GetRevision() : SDL-3.5.0-5b2815e
+
+Built             : 2026-12-15 19:31:46 UTC
+Build duration    : 441s (wall clock inside the container)
+Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64, podman
+Network           : DISABLED during this build (interfaces: lo)
+Derived image     : codebrix-sdl3-build-riscv64
+Base image        : quay.io/pypa/manylinux_2_39_riscv64@sha256:04b3acc69a6cebb10ac1252587d202acce6445d91c783d3f92229bb2b2483069
+Container OS      : Rocky Linux 10.2 (Red Quartz)
+Compiler          : cc (GCC) 14.3.1 20251022 (Red Hat 14.3.1-4)
+Linker            : GNU ld version 2.41-63.el10
+cmake / ninja     : 4.4.3 (pinned 4.4.3) / 1.13.2.git.kitware.jobserver-pipe-1 (pinned 1.13.2)
+CMake options     : -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_DEPS_SHARED=ON -DSDL_RPATH=OFF -DSDL_WEBGPU=OFF
+                    -DSDL_REVISION=SDL-3.5.0-5b2815e
+                    arch options: -DSDL_X11_XSCRNSAVER=OFF
+                    CMAKE_C_FLAGS="-g -ffile-prefix-map=/tmp/codebrix-sdl3-src=SDL -ffile-prefix-map=/tmp/codebrix-sdl3-build=build -ffile-prefix-map=/work=sdl3-native-tools"
+                    CMAKE_SHARED_LINKER_FLAGS="-Wl,--build-id=sha1"
+                    then strip --strip-unneeded
+Compiler warnings : 0
+
+Backends enabled (SDL's CMake summary; "(dynamic)" = dlopen()ed at run time):
+                    Video drivers: dummy kmsdrm(dynamic) offscreen wayland(dynamic) x11(dynamic)
+                    X11 libraries: xcursor xdbe xfixes xinput2 xrandr xshape xsync xtest
+                    Render drivers: gpu ogl ogl_es ogl_es2 vulkan
+                    GPU drivers: openxr vulkan
+                    Audio drivers: alsa(dynamic) disk dummy jack(dynamic) pipewire(dynamic) pulseaudio(dynamic)
+                    Joystick drivers: hidapi linux virtual
+                    Camera drivers: dummy pipewire(dynamic) v4l2
+Drivers reported at run time by the smoke test:
+                    video drivers    : wayland x11 kmsdrm offscreen dummy evdev
+                    audio drivers    : pipewire pulseaudio alsa jack disk dummy
+                    render drivers   : opengl opengles2 opengles vulkan gpu software
+
+Architecture      : ELF64, RISC-V
+SONAME            : libSDL3.so.0   (shipped under the unversioned name libSDL3.so,
+                    which DllImport("SDL3") probes)
+Dynamic deps      : libc.so.6 libm.so.6
+glibc floor       : 2.38 (allowed <= 2.39)
+SDL_* exports     : 1336  (symbol version(s): SDL3_0.0.0)
+Build-id (sha1)   : c7d153d5dbb065d19ac4850329fd812ae5b2ab9f
+
+Output SHA-256    : e94e65138ab44b8cd8d11840872cec6a24e584b4e1b221b1895ec9cb902ffc31
+Output size       : 3372888 bytes
+Unstripped SHA-256: 478ba58d0ce78b943e0a4407b7d409b29e35c2b27f9c6b97b49ac5c09496ed91
+Unstripped size   : 20739256 bytes
+                    (stored in sdl3-native-tools/unstripped/linux-riscv64/libSDL3.so)
+
+Gate              : ELF class/machine, SONAME, no RPATH/RUNPATH/TEXTREL, required
+                    exports, system-only NEEDED, ldd -r clean, glibc floor,
+                    matching build-ids, dlopen smoke test (SDL_GetVersion ==
+                    3005000, dummy-driver Init, window + renderer, draw and
+                    read-back, Quit) - ALL PASSED
+
+Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
+                    3372888 bytes; glibc floor 2.38 (allowed <= 2.39)
+
+Vendored on       : 2026-12-14
+
+LICENSE-SDL3.txt beside this file is SDL's LICENSE.txt, verbatim. SDL is
+licensed under the zlib license, Copyright (C) 1997-2026 Sam Lantinga. See
+THIRD-PARTY-NOTICES.txt in the repository root.
 
 ================================================================================
-android-arm64                                                     BUILT + PASSED
+android-arm64                               BUILT + PASSED (5b2815e, 2026-12-14)
 ================================================================================
-Built            : 2026-10-01 22:38:11 UTC
-Built by         : android/build.py --arch all (both ABIs in one run)
-Build host       : Dell Precision 7770, LMDE 7, x86_64, podman 5.4.2 -
-                   the x86_64 laptop itself
-Duration         : 12s for this ABI (configure + compile + strip + gates);
-                   25.5s wall for the whole two-ABI container run
-Network          : DISABLED during this build (interfaces: lo)
-Tool image       : codebrix-sdl3-build-x86_64 (cmake, ninja, Python only)
-NDK              : 30.0.16248370 (r30), mounted read-only
-Compiler         : Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0
-                   aarch64-linux-android33 (ABI arm64-v8a)
-cmake / ninja    : cmake version 4.4.3 / 1.13.2.git.kitware.jobserver-pipe-1
-ABI options      : -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=33
+(The same record is ../native_libraries/android-arm64/libSDL3.so.provenance.txt, beside the binary.)
 
-Enabled backends (SDL's CMake summary):
-                   Video drivers: android dummy offscreen
-                   Render drivers: gpu ogl_es ogl_es2 vulkan
-                   GPU drivers: openxr vulkan
-                   Audio drivers: aaudio disk dummy opensles
-                   Joystick drivers: android hidapi virtual
-                   Camera drivers: android dummy
+This binary was BUILT HERE, from the SDL source snapshot vendored in this
+repository, by:
 
-File             : libSDL3.so       SONAME libSDL3.so
-Size (stripped)  : 2,219,600 bytes
-Size (unstripped): 11,143,800 bytes
-SHA256           : 7f5522fc29bca58769bf0f53c2403e2e946449534534bdca8c9ce563927fd7f3
-SHA256 unstripped: 29fc1eba735a38349880ef383cc1887465cb3b04db5179dc44a11dfbca88a30d
-Build-id (sha1)  : 434b17e6da9f987669cccb1f19de059b8b4b4add
-ELF              : ELF64, AArch64
-Android API      : 33 (ELF note; NDK note r30 / 16248370)
-PT_LOAD align    : 16384 16384 16384 16384
-Dynamic deps     : libm.so libdl.so liblog.so libandroid.so libOpenSLES.so libGLESv1_CM.so libGLESv2.so libc.so
-Exports          : 1302  (1301 SDL_* + JNI_OnLoad)
-Gate             : verify.py on both twins - ELF class/machine ok, API 33 ok,
-                   16 KB PT_LOAD ok, no W+X, SONAME ok, NEEDED system-only, no
-                   GLIBC_, no TEXTREL/RPATH/RUNPATH, 17/17 required exports,
-                   66/66 Java native methods registered, build-ids match - PASSED
-Runtime          : UNRUN - no device or emulator. smoke-test cross-compiled, not run.
-Reproducible     : YES - three from-scratch runs (two scratch paths), identical
-                   stripped and unstripped sha256
-vs ppy 2026.722.0: native/android/arm64-v8a/libSDL3.so - NDK r28c, clang 19.0.1, API 21,
-                   shipped unstripped: 12,650,288 bytes (2,459,040 after llvm-strip
-                   --strip-unneeded). Same SONAME, same NEEDED (same order), same
-                   1302 exported names, same dlopen()ed names, same 16 KB alignment.
-                   Differences: API 33 vs 21, NDK r30 vs r28c.
+    python3 sdl3-native-tools/android/build.py --ndk <NDK 30.0.16248370>
+
+run inside the codebrix-sdl3-build-x86_64 tool image (sdl3-native-tools/linux/)
+with the network DISABLED and the Android NDK mounted read-only. Nothing was
+downloaded; the compiler and sysroot are the NDK's, not the container's.
+Re-running that command reproduces this binary: a second from-scratch build on
+2026-12-14 and a third with -DSDL_WEBGPU=OFF explicit on 2026-12-15 gave
+byte-identical stripped AND unstripped files. See
+sdl3-native-tools/android/README.txt.
+
+SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
+                    CodeBrix name 3.5.0.20261214
+SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+                    SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
+Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
+Patches applied   : none
+SDL_GetRevision() : SDL-3.5.0-5b2815e (the string is in the binary)
+
+Built             : 2026-12-15 19:24:39 UTC
+Build duration    : 14s (configure + compile + strip + gates, this ABI)
+Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64, podman
+Network           : DISABLED during this build (podman --network none)
+Tool image        : codebrix-sdl3-build-x86_64 (linux/Containerfile.x86_64 on the
+                    digest-pinned manylinux_2_28_x86_64 base in linux/pins.env);
+                    it supplies cmake, ninja and Python only
+NDK               : 30.0.16248370 (r30)
+Compiler          : Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0
+                    target aarch64-linux-android33
+cmake / ninja     : 4.4.3 / 1.13.2.git.kitware.jobserver-pipe-1
+CMake options     : -G Ninja -DCMAKE_TOOLCHAIN_FILE=<NDK>/build/cmake/android.toolchain.cmake
+                    -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=33
+                    -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+                    -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF
+                    -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_ANDROID_JAR=OFF
+                    -DSDL_WEBGPU=OFF -DSDL_REVISION=SDL-3.5.0-5b2815e
+                    CMAKE_C_FLAGS/CMAKE_CXX_FLAGS="-g -ffile-prefix-map=<scratch>/SDL=SDL
+                      -ffile-prefix-map=<scratch>/build=build -ffile-prefix-map=<NDK>=ndk
+                      -fdebug-compilation-dir=build"
+                    CMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384
+                      -Wl,-z,common-page-size=16384 -Wl,--build-id=sha1"
+                    ANDROID_STL left at the NDK default (c++_static: hidapi's
+                    one C++ file links libc++ statically; no libc++_shared.so)
+                    then llvm-strip --strip-unneeded
+
+Backends enabled (SDL's CMake summary):
+                    Video drivers: android dummy offscreen
+                    Render drivers: gpu ogl_es ogl_es2 vulkan
+                    GPU drivers: openxr vulkan
+                    Audio drivers: aaudio disk dummy opensles
+                    Joystick drivers: android hidapi virtual
+                    Camera drivers: android dummy
+
+Architecture      : ELF64, AArch64 (e_machine 183)
+Android API       : 33 (ELF Android note; ndk note "r30 / 16248370")
+SONAME            : libSDL3.so (unversioned on Android, as SDL's CMake builds it;
+                    the name DllImport("SDL3") probes)
+Dynamic deps      : libm.so libdl.so liblog.so libandroid.so libOpenSLES.so libGLESv1_CM.so libGLESv2.so libc.so
+                    (all Android NDK stable system libraries; libaaudio,
+                    libvulkan, libEGL, libcamera2ndk, libmediandk and
+                    libopenxr_loader are dlopen()ed at run time, not NEEDED)
+PT_LOAD alignment : 16384 16384 16384 16384 (16 KB page-size ready)
+Exports           : 1336 dynamic symbols (1335 SDL_* + JNI_OnLoad)
+JNI               : JNI_OnLoad exported; all 67 native methods declared by the
+                    bridge's Java sources (SDL3AndroidBridge.jar, built from the
+                    same commit) are named in its RegisterNatives tables
+Build-id (sha1)   : 6ae0cf4862dde83f56977dcfb9ce7b82e8c04fe6
+
+Output SHA-256    : 8cd290201ac79aca45005a50417dc6af8b43a72b21a87dccf9282f3de2c2e776
+Output size       : 2280352 bytes
+Unstripped SHA-256: 1cbab469c9bb79dd3db1d46be12de8a0dbd3503c64bd34c1a759eb5cc16603c8
+Unstripped size   : 11509456 bytes
+                    (stored in sdl3-native-tools/unstripped/android-arm64/libSDL3.so)
+
+Gate              : sdl3-native-tools/android/verify.py on both twins - ELF64
+                    class + machine, Android API note == 33, every PT_LOAD
+                    >= 16 KB aligned and congruent, no W+X segment, SONAME,
+                    NEEDED only Android system libraries, no GLIBC_ versions, no
+                    TEXTREL/RPATH/RUNPATH, required exports (SDL_Init,
+                    SDL_GetVersion, SDL_CreateWindow and 13 more, JNI_OnLoad),
+                    Java native-method registration, build-id present and equal
+                    in both twins - ALL PASSED
+Runtime tests     : UNRUN - no Android device or emulator was used. smoke-test.c
+                    was cross-compiled for this ABI by the build (not run).
+
+Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
+                    2280352 bytes, 1336 dynamic symbols (1335 SDL_* + JNI_OnLoad).
+                    Same SONAME, NEEDED list, API floor and 16 KB alignment.
+
+Vendored on       : 2026-12-14
+
+LICENSE-SDL3.txt beside this file is SDL's LICENSE.txt, verbatim. SDL is
+licensed under the zlib license, Copyright (C) 1997-2026 Sam Lantinga. See
+THIRD-PARTY-NOTICES.txt in the repository root.
 
 ================================================================================
-android-x64                                                       BUILT + PASSED
+android-x64                                 BUILT + PASSED (5b2815e, 2026-12-14)
 ================================================================================
-Built            : 2026-10-01 22:38:24 UTC
-Built by         : android/build.py --arch all (both ABIs in one run)
-Build host       : Dell Precision 7770, LMDE 7, x86_64, podman 5.4.2 -
-                   the x86_64 laptop itself
-Duration         : 13s for this ABI (configure + compile + strip + gates);
-                   25.5s wall for the whole two-ABI container run
-Network          : DISABLED during this build (interfaces: lo)
-Tool image       : codebrix-sdl3-build-x86_64 (cmake, ninja, Python only)
-NDK              : 30.0.16248370 (r30), mounted read-only
-Compiler         : Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0
-                   x86_64-linux-android33 (ABI x86_64)
-cmake / ninja    : cmake version 4.4.3 / 1.13.2.git.kitware.jobserver-pipe-1
-ABI options      : -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=33
+(The same record is ../native_libraries/android-x64/libSDL3.so.provenance.txt, beside the binary.)
 
-Enabled backends (SDL's CMake summary):
-                   Video drivers: android dummy offscreen
-                   Render drivers: gpu ogl_es ogl_es2 vulkan
-                   GPU drivers: openxr vulkan
-                   Audio drivers: aaudio disk dummy opensles
-                   Joystick drivers: android hidapi virtual
-                   Camera drivers: android dummy
+This binary was BUILT HERE, from the SDL source snapshot vendored in this
+repository, by:
 
-File             : libSDL3.so       SONAME libSDL3.so
-Size (stripped)  : 2,453,856 bytes
-Size (unstripped): 11,127,856 bytes
-SHA256           : 2bf36223c88d7c6e5cf6038b3d69b7de2aef858bc7479d023064634da22c42c4
-SHA256 unstripped: eb5ce8703668ba112d92e082a9dd828c596b4d7af5c4e0db704d569ed6a22c7b
-Build-id (sha1)  : c06c705695b78f6fc75122bbaa758b4a7b39445d
-ELF              : ELF64, x86-64
-Android API      : 33 (ELF note; NDK note r30 / 16248370)
-PT_LOAD align    : 16384 16384 16384 16384
-Dynamic deps     : libm.so libdl.so liblog.so libandroid.so libOpenSLES.so libGLESv1_CM.so libGLESv2.so libc.so
-Exports          : 1302  (1301 SDL_* + JNI_OnLoad)
-Gate             : verify.py on both twins - ELF class/machine ok, API 33 ok,
-                   16 KB PT_LOAD ok, no W+X, SONAME ok, NEEDED system-only, no
-                   GLIBC_, no TEXTREL/RPATH/RUNPATH, 17/17 required exports,
-                   66/66 Java native methods registered, build-ids match - PASSED
-Runtime          : UNRUN - no device or emulator. smoke-test cross-compiled, not run.
-Reproducible     : YES - three from-scratch runs (two scratch paths), identical
-                   stripped and unstripped sha256
-vs ppy 2026.722.0: native/android/x86_64/libSDL3.so - NDK r28c, clang 19.0.1, API 21,
-                   shipped unstripped: 12,435,552 bytes (2,631,512 after llvm-strip
-                   --strip-unneeded). Same SONAME, same NEEDED (same order), same
-                   1302 exported names, same dlopen()ed names, same 16 KB alignment.
-                   Differences: API 33 vs 21, NDK r30 vs r28c.
+    python3 sdl3-native-tools/android/build.py --ndk <NDK 30.0.16248370>
+
+run inside the codebrix-sdl3-build-x86_64 tool image (sdl3-native-tools/linux/)
+with the network DISABLED and the Android NDK mounted read-only. Nothing was
+downloaded; the compiler and sysroot are the NDK's, not the container's.
+Re-running that command reproduces this binary: a second from-scratch build on
+2026-12-14 and a third with -DSDL_WEBGPU=OFF explicit on 2026-12-15 gave
+byte-identical stripped AND unstripped files. See
+sdl3-native-tools/android/README.txt.
+
+SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
+                    CodeBrix name 3.5.0.20261214
+SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+                    SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
+Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
+Patches applied   : none
+SDL_GetRevision() : SDL-3.5.0-5b2815e (the string is in the binary)
+
+Built             : 2026-12-15 19:24:53 UTC
+Build duration    : 14s (configure + compile + strip + gates, this ABI)
+Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64, podman
+Network           : DISABLED during this build (podman --network none)
+Tool image        : codebrix-sdl3-build-x86_64 (linux/Containerfile.x86_64 on the
+                    digest-pinned manylinux_2_28_x86_64 base in linux/pins.env);
+                    it supplies cmake, ninja and Python only
+NDK               : 30.0.16248370 (r30)
+Compiler          : Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0
+                    target x86_64-linux-android33
+cmake / ninja     : 4.4.3 / 1.13.2.git.kitware.jobserver-pipe-1
+CMake options     : -G Ninja -DCMAKE_TOOLCHAIN_FILE=<NDK>/build/cmake/android.toolchain.cmake
+                    -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=33
+                    -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+                    -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF
+                    -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_ANDROID_JAR=OFF
+                    -DSDL_WEBGPU=OFF -DSDL_REVISION=SDL-3.5.0-5b2815e
+                    CMAKE_C_FLAGS/CMAKE_CXX_FLAGS="-g -ffile-prefix-map=<scratch>/SDL=SDL
+                      -ffile-prefix-map=<scratch>/build=build -ffile-prefix-map=<NDK>=ndk
+                      -fdebug-compilation-dir=build"
+                    CMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384
+                      -Wl,-z,common-page-size=16384 -Wl,--build-id=sha1"
+                    ANDROID_STL left at the NDK default (c++_static: hidapi's
+                    one C++ file links libc++ statically; no libc++_shared.so)
+                    then llvm-strip --strip-unneeded
+
+Backends enabled (SDL's CMake summary):
+                    Video drivers: android dummy offscreen
+                    Render drivers: gpu ogl_es ogl_es2 vulkan
+                    GPU drivers: openxr vulkan
+                    Audio drivers: aaudio disk dummy opensles
+                    Joystick drivers: android hidapi virtual
+                    Camera drivers: android dummy
+
+Architecture      : ELF64, x86-64 (e_machine 62)
+Android API       : 33 (ELF Android note; ndk note "r30 / 16248370")
+SONAME            : libSDL3.so (unversioned on Android, as SDL's CMake builds it;
+                    the name DllImport("SDL3") probes)
+Dynamic deps      : libm.so libdl.so liblog.so libandroid.so libOpenSLES.so libGLESv1_CM.so libGLESv2.so libc.so
+                    (all Android NDK stable system libraries; libaaudio,
+                    libvulkan, libEGL, libcamera2ndk, libmediandk and
+                    libopenxr_loader are dlopen()ed at run time, not NEEDED)
+PT_LOAD alignment : 16384 16384 16384 16384 (16 KB page-size ready)
+Exports           : 1336 dynamic symbols (1335 SDL_* + JNI_OnLoad)
+JNI               : JNI_OnLoad exported; all 67 native methods declared by the
+                    bridge's Java sources (SDL3AndroidBridge.jar, built from the
+                    same commit) are named in its RegisterNatives tables
+Build-id (sha1)   : 81703c6d643c8703317134bf65e0447f3a627d8e
+
+Output SHA-256    : 43cfe818dfb6e675b81006e8b9925d4efeb2c3ff290f7f74445df39b0189e494
+Output size       : 2508288 bytes
+Unstripped SHA-256: 08432ff444cbbd10d26e3b68da225518cbddedd1b766da3a7d8c41dff13f5458
+Unstripped size   : 11462600 bytes
+                    (stored in sdl3-native-tools/unstripped/android-x64/libSDL3.so)
+
+Gate              : sdl3-native-tools/android/verify.py on both twins - ELF64
+                    class + machine, Android API note == 33, every PT_LOAD
+                    >= 16 KB aligned and congruent, no W+X segment, SONAME,
+                    NEEDED only Android system libraries, no GLIBC_ versions, no
+                    TEXTREL/RPATH/RUNPATH, required exports (SDL_Init,
+                    SDL_GetVersion, SDL_CreateWindow and 13 more, JNI_OnLoad),
+                    Java native-method registration, build-id present and equal
+                    in both twins - ALL PASSED
+Runtime tests     : UNRUN - no Android device or emulator was used. smoke-test.c
+                    was cross-compiled for this ABI by the build (not run).
+
+Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
+                    2508288 bytes, 1336 dynamic symbols (1335 SDL_* + JNI_OnLoad).
+                    Same SONAME, NEEDED list, API floor and 16 KB alignment.
+
+Vendored on       : 2026-12-14
+
+LICENSE-SDL3.txt beside this file is SDL's LICENSE.txt, verbatim. SDL is
+licensed under the zlib license, Copyright (C) 1997-2026 Sam Lantinga. See
+THIRD-PARTY-NOTICES.txt in the repository root.
 
 ================================================================================
-android (SDL3AndroidBridge.jar)                                   BUILT + PASSED
+android (SDL3AndroidBridge.jar)                      BUILT (5b2815e, 2026-12-14)
 ================================================================================
-Built            : 2026-10-01 22:40:37 UTC
-Built by         : android/build-jar.sh (directly on the host)
-Build host       : Dell Precision 7770, LMDE 7, x86_64
-Duration         : about 1s
-Network          : not used (javac + jar only)
-Sources          : SDL/android-project/app/src/main/java/org/libsdl/app/*.java (12 files)
-JDK              : OpenJDK 25.0.4.1 (Debian openjdk-25-jdk-headless)
-javac            : --release 11 -encoding utf8 -classpath android.jar
-                   (class file major 55); output: two "deprecated API" notes only
-jar              : jar --create --date=2026-07-19T00:00:00Z, entries sorted
-android.jar      : platforms;android-37.2 (highest installed),
-                   sha256 1db2419dbd45457f83b90ef8a7ef41e118174782c9a5c2185b55899df022767f
+(The same record is ../native_libraries/android/SDL3AndroidBridge.jar.provenance.txt, beside the binary.)
 
-File             : SDL3AndroidBridge.jar
-Contents         : 50 classes (org/libsdl/app) + META-INF/ + MANIFEST.MF = 52 entries
-Size             : 93,663 bytes
-SHA256           : 1b6a9d01d417cc480b5cef31261097f9d49e33af02e45b1e79cc1b7861384d80
-Reproducible     : YES with JDK 25 - five builds, against android-36, -37.0 and
-                   -37.2, one sha256. JDK 21.0.12.1: same entry names, different
-                   class bytes (so pins.json pins jdk_major 25)
-Gate             : the class set is checked against the libraries: every Java
-                   `native` method (66) is registered by both libSDL3.so files
-Runtime          : UNRUN - no device or emulator
-vs ppy 2026.722.0: SDL3-CS/Jars/SDL3AndroidBridge.jar (JDK 11.0.31, 93,106 bytes,
-                   53 entries / 51 classes). Same public/protected API in all 34
-                   named classes. ppy's one extra class, HIDDeviceBLESteamController$5,
-                   is the synthetic enum switch-map holder JDK 11 javac emits and
-                   javac 21+ does not. Remaining javap -p differences are
-                   compiler-synthetic only.
-Packing          : <EmbeddedJar> on net10.0-android only
+This jar was BUILT HERE, from the SDL source snapshot vendored in this
+repository, by:
+
+    sdl3-native-tools/android/build-jar.sh
+
+which compiles the Java sources in
+sdl3-native-tools/SDL/android-project/app/src/main/java/org/libsdl/app/
+(SDLActivity, SDL, SDLSurface, SDLAudioManager, SDLControllerManager,
+HIDDeviceManager, ...) against the Android SDK's android.jar and packs the
+classes with `jar`. No Gradle, no download. android.jar supplies compile-time
+stubs only; nothing from it is in this jar.
+
+It is the Java counterpart of native_libraries/android-{arm64,x64}/libSDL3.so
+(same SDL commit): libSDL3.so's JNI_OnLoad registers the native methods these
+classes declare, and both android-* gates check that all of them are registered.
+
+SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+                    SDL 3.5.0 development snapshot, CodeBrix name 3.5.0.20261214
+Source            : sdl3-native-tools/SDL/android-project/ (unmodified)
+Patches applied   : none
+Built             : 2026-12-15 02:15:54 UTC
+Build duration    : about 1 s
+Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64 (directly on the host)
+JDK               : OpenJDK 25.0.5.1 (Debian package openjdk-25-jdk-headless)
+javac             : javac --release 11 -encoding utf8 -classpath android.jar
+                    (class file version 55 = Java 11, as SDL's own Gradle project
+                    targets)
+jar               : jar --create --date=2026-12-14T00:00:00Z, entries in sorted
+                    order (timestamps pinned for reproducibility)
+android.jar       : Android SDK platforms;android-37.2
+                    sha256 2507cf762abe2171a8cb3c289837fc71f2e66e598f396f1cc10bb7dc10020329
+javac output      : two notes only ("Some input files use or override a
+                    deprecated API") - no warnings, no errors
+
+Contents          : 61 classes in org/libsdl/app/ + META-INF/MANIFEST.MF
+                    (63 zip entries); full list in output/android/classes.txt
+                    of a build
+Output SHA-256    : 36de86775b6bdfb74f72dac075fb3e6f8ab0a731cafc2009d49ee0d8e6be5b74
+Output size       : 107319 bytes
+
+Reproducibility   : rebuilt from scratch a second time on 2026-12-14 with the same
+                    JDK and android.jar: identical sha256.
+
+Previous build    : SDL a8591d9 (2026-10-01): 107319 bytes,
+                    61 classes in org/libsdl/app/ + META-INF/MANIFEST.MF. SDL's Java sources changed
+                    between the two commits (12 files), so the jar and both
+                    libSDL3.so files were rebuilt together.
+
+Runtime tests     : UNRUN - no Android device or emulator was used.
+
+Packing           : <EmbeddedJar> on the android target framework only
+                    (net11.0-android37.1).
+
+Vendored on       : 2026-12-14
+
+SDL, including these Java sources, is licensed under the zlib license,
+Copyright (C) 1997-2026 Sam Lantinga (sdl3-native-tools/SDL/LICENSE.txt). See
+THIRD-PARTY-NOTICES.txt in the repository root.
 
 ================================================================================
 win-x64                                            ADOPTED (ppy 2026.722.0)

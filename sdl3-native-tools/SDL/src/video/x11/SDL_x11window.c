@@ -33,6 +33,7 @@
 #include "SDL_x11mouse.h"
 #include "SDL_x11xinput2.h"
 #include "SDL_x11xfixes.h"
+#include "SDL_x11shape.h"
 
 #ifdef SDL_VIDEO_OPENGL_EGL
 #include "SDL_x11opengles.h"
@@ -323,13 +324,10 @@ SDL_WindowFlags X11_GetNetWMState(SDL_VideoDevice *_this, SDL_Window *window, Wi
         }
 
         if (fullscreen == 1) {
-            if (window->flags & SDL_WINDOW_FULLSCREEN) {
-                // Pick whatever state the window expects
-                flags |= (window->flags & SDL_WINDOW_FULLSCREEN);
-            } else {
-                // Assume we're fullscreen desktop
-                flags |= SDL_WINDOW_FULLSCREEN;
-            }
+            flags |= SDL_WINDOW_FULLSCREEN;
+        } else if (!videodata->net_wm) {
+            // If there's no window manager, use whatever the window reports.
+            flags |= (window->flags & SDL_WINDOW_FULLSCREEN);
         }
 
         if (maximized == 3) {
@@ -656,13 +654,6 @@ bool X11_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_Properties
     xattr.border_pixel = 0;
 
     if (visual->class == DirectColor) {
-        XColor *colorcells;
-        int i;
-        int ncolors;
-        int rmax, gmax, bmax;
-        int rmask, gmask, bmask;
-        int rshift, gshift, bshift;
-
         xattr.colormap =
             X11_XCreateColormap(display, RootWindow(display, screen),
                                 visual, AllocAll);
@@ -673,38 +664,30 @@ bool X11_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_Properties
         }
 
         // OK, we got a colormap, now fill it in as best as we can
-        colorcells = SDL_malloc(visual->map_entries * sizeof(XColor));
+        XColor *colorcells = SDL_malloc(visual->map_entries * sizeof(XColor));
         if (!colorcells) {
             return false;
         }
-        ncolors = visual->map_entries;
-        rmax = 0xffff;
-        gmax = 0xffff;
-        bmax = 0xffff;
 
-        rshift = 0;
-        rmask = visual->red_mask;
-        while (0 == (rmask & 1)) {
-            rshift++;
-            rmask >>= 1;
-        }
+        int ncolors = visual->map_entries;
+        int rmax = 0xffff;
+        int gmax = 0xffff;
+        int bmax = 0xffff;
 
-        gshift = 0;
-        gmask = visual->green_mask;
-        while (0 == (gmask & 1)) {
-            gshift++;
-            gmask >>= 1;
+#define CALC_MASK_AND_SHIFT(shiftvar, maskvar, origmask) \
+        int shiftvar = 0; \
+        Uint32 maskvar = (Uint32) origmask; \
+        while (0 == (maskvar & 1)) { \
+            shiftvar++; \
+            maskvar >>= 1; \
         }
-
-        bshift = 0;
-        bmask = visual->blue_mask;
-        while (0 == (bmask & 1)) {
-            bshift++;
-            bmask >>= 1;
-        }
+        CALC_MASK_AND_SHIFT(rshift, rmask, visual->red_mask);
+        CALC_MASK_AND_SHIFT(gshift, gmask, visual->green_mask);
+        CALC_MASK_AND_SHIFT(bshift, bmask, visual->blue_mask);
+#undef CALC_MASK_AND_SHIFT
 
         // build the color table pixel values
-        for (i = 0; i < ncolors; i++) {
+        for (int i = 0; i < ncolors; i++) {
             Uint32 red = (rmax * i) / (ncolors - 1);
             Uint32 green = (gmax * i) / (ncolors - 1);
             Uint32 blue = (bmax * i) / (ncolors - 1);
@@ -844,7 +827,6 @@ bool X11_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_Properties
         int proto_count = 0;
 
         protocols[proto_count++] = data->atoms.WM_DELETE_WINDOW; // Allow window to be deleted by the WM
-        protocols[proto_count++] = data->atoms.WM_TAKE_FOCUS;    // Since we will want to set input focus explicitly
 
         // Default to using ping if there is no hint
         if (SDL_GetHintBoolean(SDL_HINT_VIDEO_X11_NET_WM_PING, true)) {
@@ -1139,6 +1121,9 @@ bool X11_SetWindowIcon(SDL_VideoDevice *_this, SDL_Window *window, SDL_Surface *
         if (caught_x11_error) {
             result = SDL_SetError("An error occurred while trying to set the window's icon");
         }
+    } else {
+        // Let the window manager use the default icon
+        X11_XDeleteProperty(display, data->xwindow, _NET_WM_ICON);
     }
 
     X11_XFlush(display);
@@ -1387,6 +1372,13 @@ bool X11_SetWindowOpacity(SDL_VideoDevice *_this, SDL_Window *window, float opac
     }
 
     return true;
+}
+
+bool X11_SetWindowMousePassthrough(SDL_VideoDevice *_this, SDL_Window *window, bool passthrough)
+{
+    // Update the shape to take mouse passthrough and the window shape into account
+    SDL_Surface *shape = (SDL_Surface *)SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_SHAPE_POINTER, NULL);
+    return X11_UpdateWindowShape(_this, window, shape);
 }
 
 bool X11_SetWindowParent(SDL_VideoDevice *_this, SDL_Window *window, SDL_Window *parent)
@@ -1837,9 +1829,6 @@ void X11_RestoreWindow(SDL_VideoDevice *_this, SDL_Window *window)
 // This asks the Window Manager to handle fullscreen for us. This is the modern way.
 static SDL_FullscreenResult X11_SetWindowFullscreenViaWM(SDL_VideoDevice *_this, SDL_Window *window, SDL_VideoDisplay *_display, SDL_FullscreenOp fullscreen)
 {
-    CHECK_WINDOW_DATA(window);
-    CHECK_DISPLAY_DATA(_display);
-
     SDL_WindowData *data = window->internal;
     SDL_DisplayData *displaydata = _display->internal;
     Display *display = data->videodata->display;
@@ -1910,8 +1899,8 @@ static SDL_FullscreenResult X11_SetWindowFullscreenViaWM(SDL_VideoDevice *_this,
             data->expected.w = _display->current_mode->w;
             data->expected.h = _display->current_mode->h;
 
-            // Only move the window if it isn't fullscreen or already on the target display.
-            if (!(window->flags & SDL_WINDOW_FULLSCREEN) || (!current || current != _display->id)) {
+            // Only move the window if it isn't already on the target display.
+            if (!current || current != _display->id) {
                 X11_XMoveWindow(display, data->xwindow, displaydata->x, displaydata->y);
                 data->pending_operation |= X11_PENDING_OP_MOVE;
             }
@@ -1962,9 +1951,80 @@ static SDL_FullscreenResult X11_SetWindowFullscreenViaWM(SDL_VideoDevice *_this,
     return SDL_FULLSCREEN_PENDING;
 }
 
+static SDL_FullscreenResult X11_SetWindowFullscreenLegacy(SDL_VideoDevice *_this, SDL_Window *window, SDL_VideoDisplay *_display, bool fullscreen)
+{
+    SDL_WindowData *data = window->internal;
+    SDL_DisplayData *displaydata = _display->internal;
+    Display *display = data->videodata->display;
+    const int screen = displaydata->screen;
+
+    if (!data->was_shown && fullscreen == SDL_FULLSCREEN_OP_LEAVE) {
+        return SDL_FULLSCREEN_SUCCEEDED;
+    }
+
+    // Flush any pending fullscreen events.
+    if (data->pending_operation & (X11_PENDING_OP_RESIZE | X11_PENDING_OP_MOVE)) {
+        X11_SyncWindow(_this, window);
+    }
+
+    // No window manager? Just make the window the size of the display.
+    SDL_SendWindowEvent(window, fullscreen ? SDL_EVENT_WINDOW_ENTER_FULLSCREEN : SDL_EVENT_WINDOW_LEAVE_FULLSCREEN, 0, 0);
+    if (fullscreen) {
+        if (!(window->flags & SDL_WINDOW_RESIZABLE)) {
+            /* Compiz refuses fullscreen toggle if we're not resizable, so update the hints so we
+             * can be resized to the fullscreen resolution (or reset so we're not resizable again).
+             */
+            XSizeHints *sizehints = X11_XAllocSizeHints();
+            long flags = 0;
+            X11_XGetWMNormalHints(display, data->xwindow, sizehints, &flags);
+            // we are going fullscreen so turn the flags off
+            sizehints->flags &= ~(PMinSize | PMaxSize | PAspect);
+            X11_XSetWMNormalHints(display, data->xwindow, sizehints);
+            X11_XFree(sizehints);
+        }
+
+        SetWindowBordered(display, screen, data->xwindow, false);
+
+        SDL_Rect rect;
+        X11_GetDisplayBounds(_this, _display, &rect);
+
+        data->pending_operation |= X11_PENDING_OP_MOVE | X11_PENDING_OP_RESIZE;
+        data->expected.x = rect.x;
+        data->expected.y = rect.y;
+        data->expected.w = rect.w;
+        data->expected.h = rect.h;
+        X11_XMoveWindow(display, data->xwindow, rect.x, rect.y);
+        X11_XResizeWindow(display, data->xwindow, rect.w, rect.h);
+        X11_XRaiseWindow(display, data->xwindow);
+    } else {
+        data->pending_operation |= X11_PENDING_OP_MOVE | X11_PENDING_OP_RESIZE;
+        data->expected.x = window->windowed.x;
+        data->expected.y = window->windowed.y;
+        data->expected.w = window->windowed.w;
+        data->expected.h = window->windowed.h;
+        X11_XResizeWindow(display, data->xwindow, window->windowed.w, window->windowed.h);
+        X11_XMoveWindow(display, data->xwindow, window->windowed.x, window->windowed.y);
+
+        SetWindowBordered(display, screen, data->xwindow, (window->flags & SDL_WINDOW_BORDERLESS) == 0);
+        X11_SetWindowMinMax(data->window, false);
+    }
+
+    X11_XFlush(display);
+
+    return SDL_FULLSCREEN_PENDING;
+}
+
 SDL_FullscreenResult X11_SetWindowFullscreen(SDL_VideoDevice *_this, SDL_Window *window, SDL_VideoDisplay *_display, SDL_FullscreenOp fullscreen)
 {
-    return X11_SetWindowFullscreenViaWM(_this, window, _display, fullscreen);
+    CHECK_WINDOW_DATA(window);
+    CHECK_DISPLAY_DATA(_display);
+
+    SDL_VideoData *data = _this->internal;
+    if (data->net_wm) {
+        return X11_SetWindowFullscreenViaWM(_this, window, _display, fullscreen);
+    }
+
+    return X11_SetWindowFullscreenLegacy(_this, window, _display, fullscreen != SDL_FULLSCREEN_OP_LEAVE);
 }
 
 typedef struct
@@ -2076,7 +2136,6 @@ bool X11_SetWindowMouseGrab(SDL_VideoDevice *_this, SDL_Window *window, bool gra
          */
         if (data->xinput2_mouse_enabled && SDL_GetMouseState(NULL, NULL)) {
             data->pending_grab = true;
-            return true;
         }
 
         // Try to grab the mouse
@@ -2085,13 +2144,20 @@ bool X11_SetWindowMouseGrab(SDL_VideoDevice *_this, SDL_Window *window, bool gra
             int attempts;
             int result = 0;
 
-            // Try for up to 5000ms (5s) to grab. If it still fails, stop trying.
+            /* Try for up to 5000ms (5s) to grab. If it still fails, stop trying.
+             * If XInput2 has an implicit capture from a button press, just try once.
+             * If it fails, the grab will be attempted again when a button is released.
+             */
             for (attempts = 0; attempts < 100; attempts++) {
                 result = X11_XGrabPointer(display, data->xwindow, False, mask, GrabModeAsync,
                                           GrabModeAsync, data->xwindow, None, CurrentTime);
                 if (result == GrabSuccess) {
                     data->mouse_grabbed = true;
+                    data->pending_grab = false;
                     break;
+                } else if (result == AlreadyGrabbed && data->pending_grab) {
+                    // Try again when a button is released.
+                    return true;
                 }
                 SDL_Delay(50);
             }

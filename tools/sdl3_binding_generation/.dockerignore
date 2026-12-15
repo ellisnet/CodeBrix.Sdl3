@@ -1,0 +1,5 @@
+# The Containerfile's build context is this folder; it needs only these two files.
+*
+!global.json
+!.config/
+!.config/dotnet-tools.json

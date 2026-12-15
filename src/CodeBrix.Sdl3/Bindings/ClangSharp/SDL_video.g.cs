@@ -433,6 +433,10 @@ public static unsafe partial class SDL3
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetWindowMousePassthrough(SDL_Window* window, [NativeTypeName("bool")] SDLBool passthrough);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
     public static extern SDLBool SDL_SetWindowParent(SDL_Window* window, SDL_Window* parent);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -636,6 +640,9 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_WINDOW_FILL_DOCUMENT SDL_UINT64_C(0x0000000000200000)")]
     public const ulong SDL_WINDOW_FILL_DOCUMENT = 0x0000000000200000UL;
 
+    [NativeTypeName("#define SDL_WINDOW_MOUSE_PASSTHROUGH SDL_UINT64_C(0x0000000000400000)")]
+    public const ulong SDL_WINDOW_MOUSE_PASSTHROUGH = 0x0000000000400000UL;
+
     [NativeTypeName("#define SDL_WINDOW_VULKAN SDL_UINT64_C(0x0000000010000000)")]
     public const ulong SDL_WINDOW_VULKAN = 0x0000000010000000UL;
 
@@ -753,6 +760,9 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_WINDOW_CREATE_MOUSE_GRABBED_BOOLEAN \"SDL.window.create.mouse_grabbed\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_CREATE_MOUSE_GRABBED_BOOLEAN => "SDL.window.create.mouse_grabbed"u8;
 
+    [NativeTypeName("#define SDL_PROP_WINDOW_CREATE_MOUSE_PASSTHROUGH_BOOLEAN \"SDL.window.create.mouse_passthrough\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_CREATE_MOUSE_PASSTHROUGH_BOOLEAN => "SDL.window.create.mouse_passthrough"u8;
+
     [NativeTypeName("#define SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN \"SDL.window.create.opengl\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN => "SDL.window.create.opengl"u8;
 
@@ -807,11 +817,17 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_WINDOW_CREATE_WAYLAND_WL_SURFACE_POINTER \"SDL.window.create.wayland.wl_surface\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_CREATE_WAYLAND_WL_SURFACE_POINTER => "SDL.window.create.wayland.wl_surface"u8;
 
+    [NativeTypeName("#define SDL_PROP_WINDOW_CREATE_WAYLAND_ENABLE_INSETS_BOOLEAN \"SDL.window.create.wayland.enable_insets\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_CREATE_WAYLAND_ENABLE_INSETS_BOOLEAN => "SDL.window.create.wayland.enable_insets"u8;
+
     [NativeTypeName("#define SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER \"SDL.window.create.win32.hwnd\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER => "SDL.window.create.win32.hwnd"u8;
 
     [NativeTypeName("#define SDL_PROP_WINDOW_CREATE_WIN32_PIXEL_FORMAT_HWND_POINTER \"SDL.window.create.win32.pixel_format_hwnd\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_CREATE_WIN32_PIXEL_FORMAT_HWND_POINTER => "SDL.window.create.win32.pixel_format_hwnd"u8;
+
+    [NativeTypeName("#define SDL_PROP_WINDOW_CREATE_WIN32_STYLE_EX_NUMBER \"SDL.window.create.win32.style_ex\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_CREATE_WIN32_STYLE_EX_NUMBER => "SDL.window.create.win32.style_ex"u8;
 
     [NativeTypeName("#define SDL_PROP_WINDOW_CREATE_X11_WINDOW_NUMBER \"SDL.window.create.x11.window\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_CREATE_X11_WINDOW_NUMBER => "SDL.window.create.x11.window"u8;
@@ -842,6 +858,15 @@ public static unsafe partial class SDL3
 
     [NativeTypeName("#define SDL_PROP_WINDOW_ANDROID_SURFACE_POINTER \"SDL.window.android.surface\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_ANDROID_SURFACE_POINTER => "SDL.window.android.surface"u8;
+
+    [NativeTypeName("#define SDL_PROP_WINDOW_OPENHARMONY_XCOMPONENT_POINTER \"SDL.window.openharmony.xcomponent\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_OPENHARMONY_XCOMPONENT_POINTER => "SDL.window.openharmony.xcomponent"u8;
+
+    [NativeTypeName("#define SDL_PROP_WINDOW_OPENHARMONY_WINDOW_POINTER \"SDL.window.openharmony.window\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_OPENHARMONY_WINDOW_POINTER => "SDL.window.openharmony.window"u8;
+
+    [NativeTypeName("#define SDL_PROP_WINDOW_OPENHARMONY_SURFACE_POINTER \"SDL.window.openharmony.surface\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_OPENHARMONY_SURFACE_POINTER => "SDL.window.openharmony.surface"u8;
 
     [NativeTypeName("#define SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER \"SDL.window.uikit.window\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER => "SDL.window.uikit.window"u8;
@@ -929,6 +954,18 @@ public static unsafe partial class SDL3
 
     [NativeTypeName("#define SDL_PROP_WINDOW_WAYLAND_XDG_POSITIONER_POINTER \"SDL.window.wayland.xdg_positioner\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_WAYLAND_XDG_POSITIONER_POINTER => "SDL.window.wayland.xdg_positioner"u8;
+
+    [NativeTypeName("#define SDL_PROP_WINDOW_WAYLAND_BORDER_INSET_LEFT_NUMBER \"SDL.window.wayland.border_inset_left\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_WAYLAND_BORDER_INSET_LEFT_NUMBER => "SDL.window.wayland.border_inset_left"u8;
+
+    [NativeTypeName("#define SDL_PROP_WINDOW_WAYLAND_BORDER_INSET_TOP_NUMBER \"SDL.window.wayland.border_inset_top\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_WAYLAND_BORDER_INSET_TOP_NUMBER => "SDL.window.wayland.border_inset_top"u8;
+
+    [NativeTypeName("#define SDL_PROP_WINDOW_WAYLAND_BORDER_INSET_RIGHT_NUMBER \"SDL.window.wayland.border_inset_right\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_WAYLAND_BORDER_INSET_RIGHT_NUMBER => "SDL.window.wayland.border_inset_right"u8;
+
+    [NativeTypeName("#define SDL_PROP_WINDOW_WAYLAND_BORDER_INSET_BOTTOM_NUMBER \"SDL.window.wayland.border_inset_bottom\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_WAYLAND_BORDER_INSET_BOTTOM_NUMBER => "SDL.window.wayland.border_inset_bottom"u8;
 
     [NativeTypeName("#define SDL_PROP_WINDOW_X11_DISPLAY_POINTER \"SDL.window.x11.display\"")]
     public static ReadOnlySpan<byte> SDL_PROP_WINDOW_X11_DISPLAY_POINTER => "SDL.window.x11.display"u8;

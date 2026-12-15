@@ -460,6 +460,9 @@ public static unsafe partial class SDL3
     [return: NativeTypeName("const char *")]
     public static extern byte* Unsafe_SDL_GetGamepadAppleSFSymbolsNameForAxis(SDL_Gamepad* gamepad, SDL_GamepadAxis axis);
 
+    [NativeTypeName("#define SDL_PROP_GAMEPAD_CONTAINER_ID_STRING SDL_PROP_JOYSTICK_CONTAINER_ID_STRING")]
+    public static ReadOnlySpan<byte> SDL_PROP_GAMEPAD_CONTAINER_ID_STRING => "SDL.joystick.container_id"u8;
+
     [NativeTypeName("#define SDL_PROP_GAMEPAD_CAP_MONO_LED_BOOLEAN SDL_PROP_JOYSTICK_CAP_MONO_LED_BOOLEAN")]
     public static ReadOnlySpan<byte> SDL_PROP_GAMEPAD_CAP_MONO_LED_BOOLEAN => "SDL.joystick.cap.mono_led"u8;
 
@@ -474,4 +477,7 @@ public static unsafe partial class SDL3
 
     [NativeTypeName("#define SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN SDL_PROP_JOYSTICK_CAP_TRIGGER_RUMBLE_BOOLEAN")]
     public static ReadOnlySpan<byte> SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN => "SDL.joystick.cap.trigger_rumble"u8;
+
+    [NativeTypeName("#define SDL_PROP_GAMEPAD_SYSTEM_GUIDE_BUTTON_BOOLEAN SDL_PROP_JOYSTICK_SYSTEM_GUIDE_BUTTON_BOOLEAN")]
+    public static ReadOnlySpan<byte> SDL_PROP_GAMEPAD_SYSTEM_GUIDE_BUTTON_BOOLEAN => "SDL.joystick.system_guide_button"u8;
 }

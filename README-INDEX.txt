@@ -20,7 +20,7 @@ MAINTAINER AND EXTRAS
       Building, testing, packaging, versioning and provenance notes for
       maintainers.
   EXTRAS-README.txt
-      The source generator, the binding-generation tool, the native libraries
+      The friendly overloads, the binding-generation tool, the native libraries
       and the native build tools in this repository.
 
 GENERAL

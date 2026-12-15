@@ -46,10 +46,11 @@ public static unsafe partial class SDL3
     public static extern SDL_Tray* SDL_CreateTray(SDL_Surface* icon, [NativeTypeName("const char *")] byte* tooltip);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern SDL_Tray* SDL_CreateTrayWithProperties(SDL_PropertiesID props);
+    public static extern void SDL_SetTrayIcon(SDL_Tray* tray, SDL_Surface* icon);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void SDL_SetTrayIcon(SDL_Tray* tray, SDL_Surface* icon);
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_GetTrayIconRect(SDL_Tray* tray, SDL_Rect* rect);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern void SDL_SetTrayTooltip(SDL_Tray* tray, [NativeTypeName("const char *")] byte* tooltip);
@@ -101,10 +102,11 @@ public static unsafe partial class SDL3
     public static extern void SDL_SetTrayEntryCallback(SDL_TrayEntry* entry, [NativeTypeName("SDL_TrayCallback")] delegate* unmanaged[Cdecl]<IntPtr, SDL_TrayEntry*, void> callback, [NativeTypeName("void*")] IntPtr userdata);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void SDL_ClickTrayEntry(SDL_TrayEntry* entry);
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetTrayMenuOpenCallback(SDL_TrayMenu* menu, [NativeTypeName("SDL_TrayMenuOpenCallback")] delegate* unmanaged[Cdecl]<IntPtr, SDL_TrayMenu*, SDLBool, void> callback, [NativeTypeName("void*")] IntPtr userdata);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void SDL_DestroyTray(SDL_Tray* tray);
+    public static extern void SDL_ClickTrayEntry(SDL_TrayEntry* entry);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern SDL_TrayMenu* SDL_GetTrayEntryParent(SDL_TrayEntry* entry);
@@ -114,6 +116,18 @@ public static unsafe partial class SDL3
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern SDL_Tray* SDL_GetTrayMenuParentTray(SDL_TrayMenu* menu);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetTrayVisible(SDL_Tray* tray, [NativeTypeName("bool")] SDLBool visible);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_GetTrayVisible(SDL_Tray* tray);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_ShowTrayMenu(SDL_Tray* tray, [NativeTypeName("const SDL_FPoint *")] SDL_FPoint* position);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern void SDL_UpdateTrays();
@@ -142,12 +156,12 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_TRAY_CREATE_USERDATA_POINTER \"SDL.tray.create.userdata\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TRAY_CREATE_USERDATA_POINTER => "SDL.tray.create.userdata"u8;
 
-    [NativeTypeName("#define SDL_PROP_TRAY_CREATE_LEFTCLICK_CALLBACK_POINTER \"SDL.tray.create.leftclick_callback\"")]
-    public static ReadOnlySpan<byte> SDL_PROP_TRAY_CREATE_LEFTCLICK_CALLBACK_POINTER => "SDL.tray.create.leftclick_callback"u8;
+    [NativeTypeName("#define SDL_PROP_TRAY_CREATE_ACTIVATE_CALLBACK_POINTER \"SDL.tray.create.activate_callback\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TRAY_CREATE_ACTIVATE_CALLBACK_POINTER => "SDL.tray.create.activate_callback"u8;
 
-    [NativeTypeName("#define SDL_PROP_TRAY_CREATE_RIGHTCLICK_CALLBACK_POINTER \"SDL.tray.create.rightclick_callback\"")]
-    public static ReadOnlySpan<byte> SDL_PROP_TRAY_CREATE_RIGHTCLICK_CALLBACK_POINTER => "SDL.tray.create.rightclick_callback"u8;
+    [NativeTypeName("#define SDL_PROP_TRAY_CREATE_CONTEXT_MENU_CALLBACK_POINTER \"SDL.tray.create.context_menu_callback\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TRAY_CREATE_CONTEXT_MENU_CALLBACK_POINTER => "SDL.tray.create.context_menu_callback"u8;
 
-    [NativeTypeName("#define SDL_PROP_TRAY_CREATE_MIDDLECLICK_CALLBACK_POINTER \"SDL.tray.create.middleclick_callback\"")]
-    public static ReadOnlySpan<byte> SDL_PROP_TRAY_CREATE_MIDDLECLICK_CALLBACK_POINTER => "SDL.tray.create.middleclick_callback"u8;
+    [NativeTypeName("#define SDL_PROP_TRAY_CREATE_SECONDARY_ACTIVATE_CALLBACK_POINTER \"SDL.tray.create.secondary_activate_callback\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TRAY_CREATE_SECONDARY_ACTIVATE_CALLBACK_POINTER => "SDL.tray.create.secondary_activate_callback"u8;
 }

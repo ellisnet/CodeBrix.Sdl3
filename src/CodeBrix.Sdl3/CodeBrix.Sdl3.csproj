@@ -7,10 +7,12 @@
     Exceptions to the family's default csproj shape, each deliberate (see
     MAINTAINER-README.txt, "CODING CONVENTIONS"):
 
-      * net10.0;net10.0-android (ruling D10, the CodeBrix.Audio.MidiConnect shape): the
-        android TFM exists so the SDL Java bridge (SDLActivity and friends) can ride along as
+      * net10.0;net11.0-android37.1 (the family's target pair for a library that needs plain
+        .NET 10 AND Android - Jeremy, 2026-12-14; it replaced net10.0;net10.0-android, ruling D10):
+        the android TFM exists so the SDL Java bridge (SDLActivity and friends) can ride along as
         an EmbeddedJar, which only an android TFM can carry. The android natives ship under
-        runtimes/android-*/native for both TFMs.
+        runtimes/android-*/native for both TFMs. Building it needs the .NET 11 SDK and its android
+        workload; the android conditions below test the platform, not one exact TFM string.
       * Nullable enable: the bindings and the hand-written helpers are a port whose public
         signatures carry `?` annotations (string? returns, nullable out parameters); stripping
         them would change the observable API the bindings are generated to have.
@@ -22,8 +24,8 @@
   -->
 
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
-    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">33.0</SupportedOSPlatformVersion>
+    <TargetFrameworks>net10.0;net11.0-android37.1</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">33.0</SupportedOSPlatformVersion>
     <AssemblyName>CodeBrix.Sdl3</AssemblyName>
     <RootNamespace>CodeBrix.Sdl3</RootNamespace>
     <Nullable>enable</Nullable>
@@ -118,17 +120,12 @@
   </ItemGroup>
 
   <!--
-    The Roslyn source generator that writes the friendly overloads (Utf8String parameters in place
-    of `const char *`, string returns in place of `char *`). It runs while THIS project compiles
-    and its output is compiled into CodeBrix.Sdl3.dll, so it is consumed as an analyzer only
-    (ReferenceOutputAssembly=false) and is NOT packed: consumers never load it.
+    The friendly overloads (Utf8String parameters in place of `const char *`, string returns in
+    place of `char *`) are ordinary committed source in Bindings/FriendlyOverloads/, written by
+    tools/sdl3_binding_generation (CodeBrix.Sdl3.BindingGenerator). Nothing is generated while this
+    project compiles. Re-run that tool when the SDL snapshot changes or a hand-written SDL_* method
+    that takes or returns a C string is added or changed - see MAINTAINER-README.txt.
   -->
-  <ItemGroup>
-    <ProjectReference Include="..\CodeBrix.Sdl3.SourceGeneration\CodeBrix.Sdl3.SourceGeneration.csproj"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false"
-                      SetTargetFramework="TargetFramework=netstandard2.0" />
-  </ItemGroup>
 
   <!--
     SDL3 native binaries, committed under native_libraries/<rid>/ and packed into the RID-specific
@@ -179,7 +176,7 @@
     the generated override matches View.IOnApplyWindowInsetsListener (otherwise CS8766); the other
     two Transforms files are the empty standard templates.
   -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android' and Exists('..\..\native_libraries\android\SDL3AndroidBridge.jar')">
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' and Exists('..\..\native_libraries\android\SDL3AndroidBridge.jar')">
     <EmbeddedJar Include="..\..\native_libraries\android\SDL3AndroidBridge.jar" />
   </ItemGroup>
 

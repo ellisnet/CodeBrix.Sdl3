@@ -272,6 +272,9 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_IOSTREAM_ANDROID_AASSET_POINTER \"SDL.iostream.android.aasset\"")]
     public static ReadOnlySpan<byte> SDL_PROP_IOSTREAM_ANDROID_AASSET_POINTER => "SDL.iostream.android.aasset"u8;
 
+    [NativeTypeName("#define SDL_PROP_IOSTREAM_OPENHARMONY_RAWFILE64_POINTER \"SDL.iostream.openharmony.rawfile64\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_IOSTREAM_OPENHARMONY_RAWFILE64_POINTER => "SDL.iostream.openharmony.rawfile64"u8;
+
     [NativeTypeName("#define SDL_PROP_IOSTREAM_MEMORY_POINTER \"SDL.iostream.memory.base\"")]
     public static ReadOnlySpan<byte> SDL_PROP_IOSTREAM_MEMORY_POINTER => "SDL.iostream.memory.base"u8;
 

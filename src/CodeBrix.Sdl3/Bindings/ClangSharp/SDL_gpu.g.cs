@@ -291,6 +291,7 @@ public enum SDL_GPUVertexElementFormat
     SDL_GPU_VERTEXELEMENTFORMAT_USHORT4_NORM,
     SDL_GPU_VERTEXELEMENTFORMAT_HALF2,
     SDL_GPU_VERTEXELEMENTFORMAT_HALF4,
+    SDL_GPU_VERTEXELEMENTFORMAT_R10G10B10A2_UNORM,
 }
 
 public enum SDL_GPUVertexInputRate
@@ -1489,6 +1490,9 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_GPU_SHADERFORMAT_METALLIB (1u << 5)")]
     public const uint SDL_GPU_SHADERFORMAT_METALLIB = (1U << 5);
 
+    [NativeTypeName("#define SDL_GPU_SHADERFORMAT_WGSL (1u << 6)")]
+    public const uint SDL_GPU_SHADERFORMAT_WGSL = (1U << 6);
+
     [NativeTypeName("#define SDL_GPU_COLORCOMPONENT_R (1u << 0)")]
     public const uint SDL_GPU_COLORCOMPONENT_R = (1U << 0);
 
@@ -1542,6 +1546,9 @@ public static unsafe partial class SDL3
 
     [NativeTypeName("#define SDL_PROP_GPU_DEVICE_CREATE_SHADERS_METALLIB_BOOLEAN \"SDL.gpu.device.create.shaders.metallib\"")]
     public static ReadOnlySpan<byte> SDL_PROP_GPU_DEVICE_CREATE_SHADERS_METALLIB_BOOLEAN => "SDL.gpu.device.create.shaders.metallib"u8;
+
+    [NativeTypeName("#define SDL_PROP_GPU_DEVICE_CREATE_SHADERS_WGSL_BOOLEAN \"SDL.gpu.device.create.shaders.wgsl\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_GPU_DEVICE_CREATE_SHADERS_WGSL_BOOLEAN => "SDL.gpu.device.create.shaders.wgsl"u8;
 
     [NativeTypeName("#define SDL_PROP_GPU_DEVICE_CREATE_D3D12_ALLOW_FEWER_RESOURCE_SLOTS_BOOLEAN \"SDL.gpu.device.create.d3d12.allowtier1resourcebinding\"")]
     public static ReadOnlySpan<byte> SDL_PROP_GPU_DEVICE_CREATE_D3D12_ALLOW_FEWER_RESOURCE_SLOTS_BOOLEAN => "SDL.gpu.device.create.d3d12.allowtier1resourcebinding"u8;

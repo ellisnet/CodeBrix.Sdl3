@@ -24,14 +24,15 @@ committed natives into its output in the package layout and skips, with the
 reason, the tests whose native library for the current RID is not present.
 
 
-SOURCE GENERATOR
-================
-    src/CodeBrix.Sdl3.SourceGeneration/
+FRIENDLY OVERLOADS
+==================
+    src/CodeBrix.Sdl3/Bindings/FriendlyOverloads/
 
-A Roslyn source generator consumed by the library as an analyzer while it
-compiles. It writes the friendly overloads (Utf8String for `const char *`
-parameters, string? for `char *` results). Not packed - its output is part of
-CodeBrix.Sdl3.dll. See MAINTAINER-README.txt (BUILDING).
+The friendly overloads (Utf8String for `const char *` parameters, string? for
+`char *` results), as ordinary committed source written by the binding tool
+below - nothing is generated during a build. Re-run the tool when the SDL
+snapshot changes or a hand-written SDL_* method that takes or returns a C
+string is added or changed: MAINTAINER-README.txt, THE FRIENDLY OVERLOADS.
 
 
 BINDING GENERATION TOOL
@@ -39,12 +40,17 @@ BINDING GENERATION TOOL
     tools/sdl3_binding_generation/
 
 Regenerates src/CodeBrix.Sdl3/Bindings/ClangSharp/*.g.cs from the SDL3 headers
-in sdl3-native-tools/SDL/include, using the ClangSharpPInvokeGenerator dotnet
+in sdl3-native-tools/SDL/include (and src/CodeBrix.Sdl3/Bindings/
+FriendlyOverloads/ from those plus the hand-written partials), using the ClangSharpPInvokeGenerator dotnet
 tool at the version pinned in .config/dotnet-tools.json, the ClangSharp
 response files in rsp/, the SDL licence header in SDL-license-header.txt and
 the non-Windows process.h shim in include/. The script post-processes every
 emitted file into the family source layout, so a regeneration reproduces the
 committed shape. Run by hand only; nothing in a dotnet build calls it.
+The normal way to run it is the CodeBrix.Sdl3.BindingGenerator console app in
+the same folder (its own CodeBrix.Sdl3.BindingGenerator.slnx - not part of
+CodeBrix.Sdl3.slnx, never packed), which runs the script in a pinned Debian
+container described by the Containerfile there, through CodeBrix.Docker.
 README.txt in that folder has the prerequisites and the exact steps.
 
 
@@ -56,11 +62,11 @@ NATIVE LIBRARIES
     native_libraries/android/        SDL3AndroidBridge.jar + its provenance
 
 The committed binaries the library csproj packs under runtimes/<rid>/native/
-(the jar becomes an EmbeddedJar of the net10.0-android build). The nine RIDs:
+(the jar becomes an EmbeddedJar of the net11.0-android37.1 build). The nine RIDs:
 win-x64, win-arm64, osx-x64, osx-arm64, linux-x64, linux-arm64, linux-riscv64,
 android-x64, android-arm64. Each .provenance.txt records how that file was
 produced (built here from the vendored SDL source, or adopted from a recorded
-upstream build of the same SDL commit), with its SHA-256 and size. The
+upstream build) and the SDL commit it came from, with its SHA-256 and size. The
 provenance files are not packed.
 
 

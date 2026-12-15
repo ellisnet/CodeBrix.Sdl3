@@ -162,6 +162,12 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_TEXTINPUT_MAX_LENGTH_NUMBER \"SDL.textinput.max_length\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTINPUT_MAX_LENGTH_NUMBER => "SDL.textinput.max_length"u8;
 
+    [NativeTypeName("#define SDL_PROP_TEXTINPUT_KEYBOARD_MARGIN_NUMBER \"SDL.textinput.keyboard_margin\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTINPUT_KEYBOARD_MARGIN_NUMBER => "SDL.textinput.keyboard_margin"u8;
+
     [NativeTypeName("#define SDL_PROP_TEXTINPUT_ANDROID_INPUTTYPE_NUMBER \"SDL.textinput.android.inputtype\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTINPUT_ANDROID_INPUTTYPE_NUMBER => "SDL.textinput.android.inputtype"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTINPUT_OPENHARMONY_INPUTTYPE_NUMBER \"SDL.textinput.openharmony.inputtype\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTINPUT_OPENHARMONY_INPUTTYPE_NUMBER => "SDL.textinput.openharmony.inputtype"u8;
 }

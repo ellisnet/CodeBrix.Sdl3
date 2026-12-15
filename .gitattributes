@@ -1,0 +1,25 @@
+# Line endings: LF, everywhere, on every platform - except inside the vendored SDL snapshot.
+#
+# Without this file Git for Windows (core.autocrlf=true) checks the repository out with CRLF, and the
+# committed generated bindings, scripts and docs then differ from what the tools here produce. The
+# committed blobs are already LF; these rules only stop a checkout from changing them.
+* text=auto eol=lf
+
+# sdl3-native-tools/SDL/ is an UNMODIFIED copy of upstream SDL, and upstream's tree carries some CRLF
+# files (Visual Studio solutions and projects, a few scripts). No line-ending conversion of any kind is
+# applied there, so the snapshot stays byte-identical to upstream (SDL/UPSTREAM.txt's tree checksum).
+sdl3-native-tools/SDL/** -text
+
+# Never touched. A native library, an archive or an image with newline translation applied to it is
+# silently corrupt, so these are declared rather than left to git's heuristic.
+*.so    binary
+*.dll   binary
+*.dylib binary
+*.pdb   binary
+*.jar   binary
+*.nupkg binary
+*.png   binary
+*.webp  binary
+*.bmp   binary
+*.ico   binary
+*.wav   binary

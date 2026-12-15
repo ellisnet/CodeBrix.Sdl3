@@ -15,7 +15,7 @@ PURPOSE AND SCOPE
 This repository produces exactly one NuGet package:
 
     PackageId:  CodeBrix.Sdl3.ZlibLicenseForever
-    Assembly:   CodeBrix.Sdl3 (net10.0 and net10.0-android)
+    Assembly:   CodeBrix.Sdl3 (net10.0 and net11.0-android37.1)
     Project:    src/CodeBrix.Sdl3/CodeBrix.Sdl3.csproj
     License:    MIT AND Zlib (repository LICENSE: MIT)
     Consumer documentation: AGENT-README.txt (repo root; packed at the
@@ -40,9 +40,16 @@ REPOSITORY LAYOUT
                                      JetBrainsAnnotations.cs,
                                      InternalsVisibleTo.cs
       Bindings/                      the hand-written partials, one per SDL
-                                     header (SDL_<header>.cs)
+                                     header (SDL_<header>.cs). Adding or
+                                     changing an SDL_* method here that takes
+                                     or returns a C string? Re-run the tool -
+                                     see THE FRIENDLY OVERLOADS below.
       Bindings/ClangSharp/           the GENERATED bindings (SDL_<header>.g.cs)
                                      - never hand-edit; regenerate (below)
+      Bindings/FriendlyOverloads/    the GENERATED friendly overloads (string /
+                                     Utf8String versions of the C-string
+                                     methods) - never hand-edit; the tool
+                                     writes them (THE FRIENDLY OVERLOADS)
       Transforms/                    .NET-for-Android binding transforms for the
                                      embedded SDL Java bridge (Metadata.xml
                                      removes the members the binding generator
@@ -50,14 +57,12 @@ REPOSITORY LAYOUT
                                      that keep the generated SDLSurface override
                                      warning-free; the other two are empty
                                      templates)
-    src/CodeBrix.Sdl3.SourceGeneration/
-                                     Roslyn source generator that writes the
-                                     friendly Utf8String/string overloads while
-                                     CodeBrix.Sdl3 compiles (not packed)
     tests/CodeBrix.Sdl3.Tests/       the xUnit v3 test project
       Internal/Sdl3NativeLibrary.cs  RID detection + the DllImport resolver
-    tools/sdl3_binding_generation/   regeneration of Bindings/ClangSharp (see
-                                     its README.txt and EXTRAS-README.txt)
+    tools/sdl3_binding_generation/   regeneration of Bindings/ClangSharp AND
+                                     Bindings/FriendlyOverloads
+                                     (CodeBrix.Sdl3.BindingGenerator; see its
+                                     README.txt and EXTRAS-README.txt)
     native_libraries/<rid>/          the committed SDL3 binaries, each with
                                      LICENSE-SDL3.txt and a .provenance.txt;
                                      native_libraries/android/ holds
@@ -96,7 +101,9 @@ BUILDING
     dotnet build   CodeBrix.Sdl3.slnx --configuration Release
 
 Both configurations, both library TFMs, must build with 0 warnings and 0
-errors. Building the net10.0-android TFM needs the .NET android workload.
+errors. Building the net11.0-android37.1 TFM needs the .NET 11 SDK and its
+android workload (the repository root pins no SDK, so the newest installed is
+used; tools/sdl3_binding_generation/ pins the .NET 10 SDK for itself).
 
 NOTHING in a dotnet build reaches outside this repository: no download, no
 native compile, no file outside the repo tree. The natives are committed
@@ -104,11 +111,16 @@ binaries; the build only copies and packs them.
 
 Situational exceptions to the family csproj shape (each documented in the
 csproj):
-  - <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks> with
-    SupportedOSPlatformVersion 33.0 on the android TFM (ruling D10, the
+  - <TargetFrameworks>net10.0;net11.0-android37.1</TargetFrameworks> - the
+    family's pair for a library that needs plain .NET 10 AND Android (Jeremy,
+    2026-12-14; it replaced net10.0;net10.0-android, ruling D10) - with
+    SupportedOSPlatformVersion 33.0 on the android TFM (the
     CodeBrix.Audio.MidiConnect shape incl. its None Remove/Include of the
     root AGENT-README.txt pack item for the multi-target outer build). The
-    android TFM exists to carry the Java bridge as an <EmbeddedJar>.
+    android TFM exists to carry the Java bridge as an <EmbeddedJar>. The
+    android conditions test GetTargetPlatformIdentifier(...) == 'android', not
+    one TFM string. Move to -android37.2 only once the android workload calls
+    37.2 stable (its targets' _AndroidLatestUnstableApiLevel).
   - <Nullable>enable</Nullable> on the library: the ported binding surface uses
     `?` annotations (string? returns etc.) in its public signatures.
   - <NoWarn>$(NoWarn);CS1591</NoWarn> on the library and the generator (ruling
@@ -119,37 +131,73 @@ csproj):
   - <AllowUnsafeBlocks>true</AllowUnsafeBlocks>: pointer-based P/Invoke.
   - <DefineConstants>...;JETBRAINS_ANNOTATIONS</DefineConstants>: keeps the
     JetBrains annotation attributes meaningful, as upstream.
-  - The source generator project (the CodeBrix.VideoProcessing.OpenCV5.Analyzers
-    pattern): netstandard2.0, LangVersion 12 pinned, Nullable enable,
-    IsRoslynComponent, EnforceExtendedAnalyzerRules, IsPackable=false,
-    AssemblyVersion 1.0.0.0 pinned. It is referenced with
-    OutputItemType="Analyzer" ReferenceOutputAssembly="false"
-    SetTargetFramework="TargetFramework=netstandard2.0" and is NOT packed: it
-    runs only while CodeBrix.Sdl3 compiles, and its output is compiled into
-    CodeBrix.Sdl3.dll.
-  - Generator packages: Microsoft.CodeAnalysis.CSharp and
-    Microsoft.CodeAnalysis.Analyzers are kept at the LATEST stable pair on
-    nuget.org. The generator is an IIncrementalGenerator (upstream's classic
-    ISourceGenerator + ISyntaxReceiver was ported, because Analyzers 3.11.0+
-    rejects that API with RS1035/RS1042 errors under
-    EnforceExtendedAnalyzerRules), so nothing holds the references back. The
-    one limit: the compiler that runs the generator (the .NET SDK's Roslyn)
-    must be at least the referenced Microsoft.CodeAnalysis.CSharp version, or
-    the build reports CS9057 and the friendly overloads go missing - so bump
-    only to a version the SDK in use already ships. Both references are
-    PrivateAssets="all" and the generator is never packed, so neither it nor
-    Microsoft.CodeAnalysis is ever a dependency of the package.
-  - Changing the generator: its output must stay byte-identical unless the
-    change is meant to alter the bindings. Check by building
-    src/CodeBrix.Sdl3 once per TFM (-f net10.0, -f net10.0-android) with
-    -p:EmitCompilerGeneratedFiles=true
-    -p:CompilerGeneratedFilesOutputPath=<a scratch folder per TFM> before and
-    after the change, and diff the two trees.
+  - No source generator and no Roslyn package: nothing is generated while
+    CodeBrix.Sdl3 compiles. (Until 2026-12-15 a Roslyn source generator
+    project wrote the friendly overloads during the build; it pinned the
+    Microsoft.CodeAnalysis packages to the compiler of the SDK in use. It was
+    replaced by the binding tool - see THE FRIENDLY OVERLOADS.)
 
-The Helper.UnsafePrefix constant ("Unsafe_") in the generator must match
-unsafe_prefix in tools/sdl3_binding_generation/generate_bindings.py: the
-script renames every string-returning function to Unsafe_<name> and the
-generator writes the friendly <name> overload that returns string?.
+The Helper.UnsafePrefix constant ("Unsafe_") in
+tools/sdl3_binding_generation/CodeBrix.Sdl3.BindingGenerator/FriendlyOverloads/
+Helper.cs must match unsafe_prefix in generate_bindings.py: the script renames
+every string-returning function to Unsafe_<name> and the tool writes the
+friendly <name> overload that returns string?.
+
+
+THE FRIENDLY OVERLOADS - WHEN YOU MUST RE-RUN THE BINDING TOOL
+==============================================================
+The C#-friendly overloads - every SDL_* method that takes a `const char *`
+also has an overload taking Utf8String (so a C# string or a "..."u8 literal
+can be passed), and every Unsafe_SDL_X that returns a C string has an SDL_X
+that returns a C# string - are ORDINARY COMMITTED SOURCE in
+src/CodeBrix.Sdl3/Bindings/FriendlyOverloads/. They are written by
+tools/sdl3_binding_generation/CodeBrix.Sdl3.BindingGenerator, which reads
+BOTH the generated bindings (Bindings/ClangSharp/) AND every hand-written
+source file of the library. Nothing writes them during a build. So:
+
+  RE-RUN THE TOOL WHEN EITHER OF THESE HAPPENS:
+
+  1. The SDL snapshot changes (sdl3-native-tools/SDL moves to a new commit).
+     The normal full run regenerates the bindings and the overloads together:
+
+         cd tools/sdl3_binding_generation
+         dotnet run --project CodeBrix.Sdl3.BindingGenerator
+
+  2. Someone ADDS or CHANGES a HAND-WRITTEN SDL_* method (in
+     src/CodeBrix.Sdl3/ - usually Bindings/SDL_<header>.cs) that TAKES a C
+     string - a byte* parameter marked [NativeTypeName("const char *")] - or
+     that is named Unsafe_SDL_* and RETURNS one (byte*). For example, adding
+
+         [DllImport("SDL3", ...)]
+         public static extern SDLBool SDL_SetFoo([NativeTypeName("const char *")] byte* name);
+
+     needs the friendly SDL_SetFoo(Utf8String name). This case needs no Docker
+     and no ClangSharp:
+
+         cd tools/sdl3_binding_generation
+         dotnet run --project CodeBrix.Sdl3.BindingGenerator -- --overloads-only
+
+  NEVER hand-edit Bindings/FriendlyOverloads/ - the next run replaces the
+  whole folder.
+
+  AFTERWARDS: review the git diff of Bindings/FriendlyOverloads/, then build
+  (Debug and Release, 0 warnings) and run the tests.
+
+  THE SAFETY NET: tests/CodeBrix.Sdl3.Tests/FriendlyOverloadCoverageTests.cs
+  inspects the compiled CodeBrix.Sdl3.dll and FAILS, naming every missing
+  overload, when a C-string method has no friendly overload - so a forgotten
+  re-run is caught by the test suite, not by a consumer. Its fix is always to
+  re-run the tool, never to edit the files. The COMPLETE check runs in a Debug
+  test run: [NativeTypeName] (which marks the `const char *` parameters) is
+  [Conditional("DEBUG")], so a Release build lacks it and the test then checks
+  only the Unsafe_* string returns.
+
+  The overloads are part of the public API, so the tool's ADDITIVE-ONLY check
+  (tools/sdl3_binding_generation/README.txt) covers them too.
+
+  The tool references the LATEST Microsoft.CodeAnalysis.CSharp: it is an
+  ordinary .NET program parsing C# text, not an analyzer loaded by the
+  compiler, so the version is never tied to any SDK.
 
 
 TESTING
@@ -201,21 +249,19 @@ version block with a literal <Version>.
 
 What ships inside the nupkg:
     lib/net10.0/CodeBrix.Sdl3.dll + .xml
-    lib/net10.0-android36.0/CodeBrix.Sdl3.dll + .xml (+ the embedded jar; the
-      platform version in the folder name is the SDK default)
+    lib/net11.0-android37.1/CodeBrix.Sdl3.dll + .xml (+ the embedded jar)
     runtimes/<rid>/native/<SDL3 binary> + LICENSE-SDL3.txt, for each of the
       nine RIDs
     icon-codebrix-128.png, README.md, AGENT-README.txt,
       THIRD-PARTY-NOTICES.txt (all four from the repo root)
-NOT packed: the .provenance.txt files, the generator (no analyzers/ folder),
-MAINTAINER-README.txt, EXTRAS-README.txt, README-INDEX.txt, tools/,
+NOT packed: the .provenance.txt files, MAINTAINER-README.txt, EXTRAS-README.txt, README-INDEX.txt, tools/,
 sdl3-native-tools/.
 
 Every native pack item is conditional on its file existing, so the project
 builds while natives are still being produced. A RELEASE package must carry
 all nine binaries and the jar: before publishing, unzip the .nupkg and check
 that runtimes/ holds nine <rid>/native/ folders, each with its binary and
-LICENSE-SDL3.txt, and that a lib/net10.0-android*/ folder is present. The
+LICENSE-SDL3.txt, and that a lib/net11.0-android37.1/ folder is present. The
 PackagePath values use forward slashes and no trailing separator (an empty
 path segment can stop NuGet selecting the native).
 
@@ -248,16 +294,24 @@ CODING CONVENTIONS
 
 PROVENANCE / VENDORED SOURCES
 =============================
-  - Managed bindings, generator, binding-generation tooling and four test
-    files: ported from ppy/SDL3-CS at tag 2026.722.0 (MIT). Namespace mapping:
+  - Managed bindings, the friendly-overload code, binding-generation tooling
+    and four test files: ported from ppy/SDL3-CS at tag 2026.722.0 (MIT).
+    Namespace mapping:
         SDL                   -> CodeBrix.Sdl3
-        SDL.SourceGeneration  -> CodeBrix.Sdl3.SourceGeneration
+        SDL.SourceGeneration  -> CodeBrix.Sdl3.BindingGenerator.FriendlyOverloads
+                                 (was a source generator; now part of the tool)
         SDL.Tests             -> CodeBrix.Sdl3.Tests
     THIRD-PARTY-NOTICES.txt notice 1 lists every file and every change.
   - SDL3 itself: generated bindings derive from its headers; native binaries
     and the Java bridge are built from (or, for some RIDs, adopted from builds
-    of) SDL commit a8591d943b7079b17fdd018dc04ec9c71dc94ae4, vendored
-    unmodified in sdl3-native-tools/SDL. Per-binary provenance:
+    of) the SDL snapshot vendored unmodified in sdl3-native-tools/SDL - since
+    2026-12-14 SDL main at commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef,
+    CodeBrix name 3.5.0.20261214 (version header 3.5.0); see
+    sdl3-native-tools/SDL/UPSTREAM.txt. The bindings are regenerated and
+    the Linux and Android natives rebuilt from it; the Windows and macOS
+    binaries are still the ones adopted from ppy, built from the previous
+    snapshot a8591d943b7079b17fdd018dc04ec9c71dc94ae4, until they are
+    rebuilt on Windows and macOS machines. Per-binary provenance:
     native_libraries/<rid>/*.provenance.txt; the full record and the build
     recipes: sdl3-native-tools/BUILD-PROVENANCE.txt.
   - JetBrainsAnnotations.cs: JetBrains Annotations (MIT), notice 3.
@@ -265,13 +319,49 @@ PROVENANCE / VENDORED SOURCES
 
 REGENERATING THE BINDINGS
 =========================
-See tools/sdl3_binding_generation/README.txt. In short: `dotnet tool restore`
-in that folder, then `python3 generate_bindings.py` (all headers) or
-`python3 generate_bindings.py SDL_audio` (one). The script post-processes
+THE PUBLIC API IS ADDITIVE-ONLY (Jeremy, 2026-12-14). When a new SDL snapshot
+removes or renames something the bindings already exposed, the old name is kept
+working beside the new one - a hand-written compatibility member in
+src/CodeBrix.Sdl3/Bindings/, an enum alias in generate_bindings.py's
+compat_enum_aliases, or a .NET translation (the tray click callbacks in
+Bindings/SDL_tray.cs). CodeBrix.Sdl3.BindingGenerator refuses to write bindings
+that drop a public name. tools/sdl3_binding_generation/README.txt, ADDITIVE-ONLY,
+lists what is kept and why.
+
+See tools/sdl3_binding_generation/README.txt. In short, from that folder:
+`dotnet run --project CodeBrix.Sdl3.BindingGenerator` (all headers) or
+`dotnet run --project CodeBrix.Sdl3.BindingGenerator -- SDL_audio` (one). It
+runs generate_bindings.py in a pinned Debian container through
+CodeBrix.Docker (needs the .NET 10 SDK and a Linux Docker daemon; nothing
+else on the host); running the script directly is still possible. The
+console app has its own .slnx and is not part of CodeBrix.Sdl3.slnx. The
+script post-processes
 every emitted file into the layout above. After regenerating, rebuild both
 configurations, run the tests, and review the diff of Bindings/ClangSharp.
 Regenerate whenever sdl3-native-tools/SDL moves to a new SDL commit, so the
 bindings and the binaries always come from the same headers.
+
+SDL_wgpu.h IS DELIBERATELY NOT BOUND (decided 2026-12-14). Its add(...) line
+in generate_bindings.py is commented out on purpose - do not "fix" it. The
+natives are built without SDL_WEBGPU (on desktop it needs Google's Dawn linked
+into SDL, and Apple platforms are excluded), so SDL_WGPU_CreateSurface and
+SDL_WGPU_DestroySurface would only ever fail with "WebGPU is not supported".
+Applications that render with WebGPU take the native window handles from
+SDL_GetWindowProperties (X11, Wayland, Win32, a Metal view on macOS) and hand
+them to their WebGPU library. AGENT-README.txt tells consumers the same.
+Revisit when SDL 3.6.0 is released. (The WGSL constants in SDL_gpu.h stay
+bound, so that header remains complete.)
+
+NO SDL3 / WEBGPU CROSSOVER (Jeremy, 2026-12-15). Beyond the unbound header, the
+natives never contain WebGPU: every build route passes -DSDL_WEBGPU=OFF (Linux
+pins.env, android/build.py, windows/build-common.ps1, macos/build-common.sh), and
+each route's gate fails a build whose CMake summary shows SDL_WEBGPU ON. SDL's own
+Dawn route offers no performance advantage - it only does the handle lookup and
+one wgpuInstanceCreateSurface call per window - so it is not used. A WebGPU
+library (wgpu, wgpu-native or Dawn) gets the window's OS handles instead, from
+SDLNativeWindowHandles (src/CodeBrix.Sdl3/SDLNativeWindowHandles.cs - a
+CodeBrix-authored, graphics-API-neutral helper that only reads SDL's window
+properties) or from SDL_GetWindowProperties directly.
 
 
 NOTES

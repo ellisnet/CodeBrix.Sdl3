@@ -82,6 +82,9 @@ def build(arch, ndk, jobs, tools):
                    "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
                    "-DSDL_SHARED=ON", "-DSDL_STATIC=OFF", "-DSDL_TEST_LIBRARY=OFF", "-DSDL_TESTS=OFF",
                    "-DSDL_EXAMPLES=OFF", "-DSDL_INSTALL=OFF", "-DSDL_ANDROID_JAR=OFF",
+                   # No crossover between SDL3 and WebGPU (Jeremy, 2026-12-15): never build Dawn
+                   # into SDL, whatever SDL's default becomes. The gate below checks the summary.
+                   "-DSDL_WEBGPU=OFF",
                    f"-DSDL_REVISION={PINS['sdl_revision']}"]
         flag_options = [f"-DCMAKE_C_FLAGS={compile_flags}", f"-DCMAKE_CXX_FLAGS={compile_flags}",
                         f"-DCMAKE_SHARED_LINKER_FLAGS={link_flags}"]
@@ -93,6 +96,8 @@ def build(arch, ndk, jobs, tools):
         summary = configure.stdout[configure.stdout.find("SDL3 was configured with the following options:"):]
         summary = "\n".join(line[3:] if line.startswith("-- ") else line for line in summary.splitlines())
         (dest / "cmake-summary.txt").write_text(summary.strip() + "\n")
+        assert re.search(r"SDL_WEBGPU\s+\(Wanted: [A-Z]+\): OFF", summary), \
+            "SDL's CMake summary does not show SDL_WEBGPU OFF - WebGPU must never be compiled into SDL"
         run("cmake", "--build", build_dir, "--parallel", jobs)
         library = build_dir / "libSDL3.so"
         assert library.is_file() and not library.is_symlink(), f"Expected {library}"

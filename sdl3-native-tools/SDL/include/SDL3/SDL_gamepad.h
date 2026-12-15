@@ -807,6 +807,10 @@ extern SDL_DECLSPEC SDL_Gamepad * SDLCALL SDL_GetGamepadFromPlayerIndex(int play
  *
  * The following read-only properties are provided by SDL:
  *
+ * - `SDL_PROP_GAMEPAD_CONTAINER_ID_STRING`: a string identifying the
+ *   container for this gamepad, if available. This can be compared with
+ *   SDL_PROP_AUDIO_DEVICE_CONTAINER_ID_STRING to find associated audio
+ *   devices. (since SDL 3.6.0)
  * - `SDL_PROP_GAMEPAD_CAP_MONO_LED_BOOLEAN`: true if this gamepad has an LED
  *   that has adjustable brightness
  * - `SDL_PROP_GAMEPAD_CAP_RGB_LED_BOOLEAN`: true if this gamepad has an LED
@@ -817,6 +821,10 @@ extern SDL_DECLSPEC SDL_Gamepad * SDLCALL SDL_GetGamepadFromPlayerIndex(int play
  *   left/right rumble
  * - `SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN`: true if this gamepad has
  *   simple trigger rumble
+ * - `SDL_PROP_GAMEPAD_SYSTEM_GUIDE_BUTTON_BOOLEAN`: true if the system can
+ *   use the guide button on this gamepad, for example to open the Xbox Game
+ *   Bar on Windows or launch Apple Games on macOS. While the system uses it,
+ *   SDL doesn't report guide button presses. (since SDL 3.6.0)
  *
  * \param gamepad a gamepad identifier previously returned by
  *                SDL_OpenGamepad().
@@ -829,11 +837,13 @@ extern SDL_DECLSPEC SDL_Gamepad * SDLCALL SDL_GetGamepadFromPlayerIndex(int play
  */
 extern SDL_DECLSPEC SDL_PropertiesID SDLCALL SDL_GetGamepadProperties(SDL_Gamepad *gamepad);
 
+#define SDL_PROP_GAMEPAD_CONTAINER_ID_STRING        SDL_PROP_JOYSTICK_CONTAINER_ID_STRING
 #define SDL_PROP_GAMEPAD_CAP_MONO_LED_BOOLEAN       SDL_PROP_JOYSTICK_CAP_MONO_LED_BOOLEAN
 #define SDL_PROP_GAMEPAD_CAP_RGB_LED_BOOLEAN        SDL_PROP_JOYSTICK_CAP_RGB_LED_BOOLEAN
 #define SDL_PROP_GAMEPAD_CAP_PLAYER_LED_BOOLEAN     SDL_PROP_JOYSTICK_CAP_PLAYER_LED_BOOLEAN
 #define SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN         SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN
 #define SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN SDL_PROP_JOYSTICK_CAP_TRIGGER_RUMBLE_BOOLEAN
+#define SDL_PROP_GAMEPAD_SYSTEM_GUIDE_BUTTON_BOOLEAN SDL_PROP_JOYSTICK_SYSTEM_GUIDE_BUTTON_BOOLEAN
 
 /**
  * Get the instance ID of an opened gamepad.
@@ -1450,6 +1460,9 @@ extern SDL_DECLSPEC bool SDLCALL SDL_GetGamepadTouchpadFinger(SDL_Gamepad *gamep
 /**
  * Return whether a gamepad has a particular sensor.
  *
+ * Sensors are disabled by default and SDL_SetGamepadSensorEnabled() is used
+ * to enable them.
+ *
  * \param gamepad the gamepad to query.
  * \param type the type of sensor to query.
  * \returns true if the sensor exists, false otherwise.
@@ -1466,6 +1479,8 @@ extern SDL_DECLSPEC bool SDLCALL SDL_GamepadHasSensor(SDL_Gamepad *gamepad, SDL_
 
 /**
  * Set whether data reporting for a gamepad sensor is enabled.
+ *
+ * Sensors are disabled by default and this function is used to enable them.
  *
  * \param gamepad the gamepad to update.
  * \param type the type of sensor to enable/disable.

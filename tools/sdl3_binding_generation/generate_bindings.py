@@ -16,6 +16,19 @@
 #     `//was previously: SDL;` provenance comment, the body dedented one level,
 #     LF line endings, no BOM. An emitted file with no content is deleted.
 #     Regeneration therefore reproduces the committed shape exactly.
+#   - ClangSharp 23.x (not the upstream project's 17.x): every option uses its
+#     current spelling (--header-file, --library-path, --method-class-name,
+#     --native-type-names-to-strip, -c codegen=/types=, --generate macro-bindings),
+#     with -c codegen=default (.NET 10 / C# 14, the LTS this library targets),
+#     and the Clang resource directory (builtin headers such as stddef.h) is passed
+#     explicitly - gcc's, found with `gcc -print-file-name=include` - instead of
+#     being left to detection.
+#   - Functions SDL declares only for platforms CodeBrix.Sdl3 does not ship (GDK,
+#     OpenHarmony) are listed in functions_not_bound and reported once, not as
+#     missing; functions a hand-written partial provides are not reported either.
+#   - compat_enum_aliases keeps enum member names that upstream SDL RENAMED, as
+#     aliases of the new names, so the public API only ever grows (CodeBrix.Sdl3
+#     is additive-only - see README.txt, ADDITIVE-ONLY).
 
 """
 Generates C# bindings for SDL3 using ClangSharp.
@@ -52,7 +65,7 @@ import subprocess
 import sys
 import tempfile
 
-# Needs to match CodeBrix.Sdl3.SourceGeneration.Helper.UnsafePrefix
+# Needs to match Helper.UnsafePrefix in CodeBrix.Sdl3.BindingGenerator/FriendlyOverloads/Helper.cs
 unsafe_prefix = "Unsafe_"
 
 tools_root = pathlib.Path(__file__).resolve().parent
@@ -189,6 +202,10 @@ headers = [
     add("SDL3/SDL_time.h"),
     add("SDL3/SDL_timer.h"),
     add("SDL3/SDL_tray.h"),
+    # add("SDL3/SDL_wgpu.h"),  # DELIBERATELY NOT BOUND (2026-12-14): our natives are built
+    #                          # without SDL_WEBGPU (it needs Dawn), so these functions only
+    #                          # fail. Apps pass SDL_GetWindowProperties handles to their
+    #                          # WebGPU library instead. Revisit at SDL 3.6.0.
     add("SDL3/SDL_touch.h"),
     add("SDL3/SDL_version.h"),
     add("SDL3/SDL_video.h"),
@@ -361,6 +378,42 @@ def to_codebrix_layout(text: str, namespace_map: dict | None = None):
     return "\n".join(out) + "\n"
 
 
+# Enum members upstream SDL renamed, kept under their OLD names as aliases of the
+# new ones, so code written against an earlier CodeBrix.Sdl3 still compiles and
+# runs unchanged. Keyed by generated file name, then enum name; each entry is
+# (old name, new name, the upstream commit that renamed it). Appended to the end
+# of that enum in the generated file by add_compat_enum_aliases.
+compat_enum_aliases = {
+    "SDL_pixels.g.cs": {
+        "SDL_PixelFormat": [
+            ("SDL_PIXELFORMAT_P408", "SDL_PIXELFORMAT_I444", "b39f0a2f0, 2026-09-09"),
+            ("SDL_PIXELFORMAT_P416", "SDL_PIXELFORMAT_I4FL", "b39f0a2f0, 2026-09-09"),
+        ],
+    },
+}
+
+
+def add_compat_enum_aliases(path: pathlib.Path, text: str) -> str:
+    """Appends the compat_enum_aliases for this file to their enums (idempotent)."""
+    for enum_name, aliases in compat_enum_aliases.get(path.name, {}).items():
+        start = text.find(f"public enum {enum_name} ")
+        if start < 0:
+            raise SystemExit(f"[CodeBrix] {path.name}: enum {enum_name} not found for its compatibility aliases.")
+        end = text.find("\n}\n", start)
+        body = text[start:end]
+        additions = []
+        for old, new, commit in aliases:
+            if f" {old} = " in body:
+                continue  # already present (re-run of --postprocess-only)
+            if f" {new} = " not in body:
+                raise SystemExit(f"[CodeBrix] {path.name}: {new}, the new name for {old}, is not in {enum_name}.")
+            additions.append(f"    // CodeBrix compatibility alias: SDL renamed {old} to {new} ({commit}).")
+            additions.append(f"    {old} = {new},")
+        if additions:
+            text = text[:end] + "\n" + "\n".join(additions) + text[end:]
+    return text
+
+
 def postprocess_file(path: pathlib.Path):
     """Applies to_codebrix_layout to one generated file in place (deleting it when empty)."""
     if not path.is_file():
@@ -372,6 +425,7 @@ def postprocess_file(path: pathlib.Path):
         path.unlink()
         print(f"[CodeBrix] removed empty generated file {path.name}")
         return
+    result = add_compat_enum_aliases(path, result)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(result)
 
@@ -413,15 +467,29 @@ def get_text(file_paths):
     return text
 
 
+# SDL functions deliberately absent from the bindings: SDL declares them only for a
+# platform CodeBrix.Sdl3 ships no natives for. check_generated_functions does not
+# report them as missing; main() lists them once at the end.
+functions_not_bound = {
+    "SDL_GDKSuspendGPU": "GDK only (#ifdef SDL_PLATFORM_GDK in SDL_gpu.h)",
+    "SDL_GDKResumeGPU": "GDK only (#ifdef SDL_PLATFORM_GDK in SDL_gpu.h)",
+    "SDL_GDKSuspendRenderer": "GDK only (#ifdef SDL_PLATFORM_GDK in SDL_render.h)",
+    "SDL_GDKResumeRenderer": "GDK only (#ifdef SDL_PLATFORM_GDK in SDL_render.h)",
+    "SDL_GetOpenHarmonySDKVersion": "OpenHarmony only (#ifdef SDL_PLATFORM_OPENHARMONY in SDL_system.h)",
+    "SDL_GetOpenHarmonyInternalStoragePath": "OpenHarmony only (#ifdef SDL_PLATFORM_OPENHARMONY in SDL_system.h)",
+    "SDL_RequestOpenHarmonyPermission": "OpenHarmony only (#ifdef SDL_PLATFORM_OPENHARMONY in SDL_system.h)",
+}
+
+
 def check_generated_functions(sdl_api, header, generated_file_paths):
-    """Checks that the generated C# files contain the expected function definitions."""
-    all_files_text = get_text(generated_file_paths)
+    """Checks that the generated C# files - or the header's hand-written partial - contain the expected functions."""
+    all_files_text = get_text(list(generated_file_paths) + [header.cs_file()])
 
     for func in all_funcs_from_header(sdl_api, header):
         name = func["name"]
         found = f"{name}(" in all_files_text
 
-        if not found:
+        if not found and name not in functions_not_bound:
             print(f"[Warning] Function {name} not found in generated files:", *generated_file_paths)
 
 
@@ -457,12 +525,15 @@ def typedef(t):
 
 base_command = [
     "dotnet", "tool", "run", "ClangSharpPInvokeGenerator",
-    "--headerFile", tools_root / "SDL-license-header.txt",
+    "--header-file", tools_root / "SDL-license-header.txt",
 
     "--config",
-    "latest-codegen",
-    "windows-types",
-    "generate-macro-bindings",
+    "codegen=default",  # .NET 10 / C# 14 (LTS) - what CodeBrix.Sdl3 targets; ClangSharp 23's
+                        # "latest" is .NET 11 / C# 15 (both gave identical output on 2026-12-14)
+    "types=windows",
+
+    "--generate",
+    "macro-bindings",
 
     "--file-directory", SDL_lib_include_root["SDL3"],
     "--include-directory", SDL_lib_include_root["SDL3"],
@@ -481,7 +552,7 @@ base_command = [
     "--with-type",
     "*=int",  # all enum types should be ints by default
 
-    "--nativeTypeNamesToStrip",
+    "--native-type-names-to-strip",
     "unsigned int",
 
     "--define-macro",
@@ -507,8 +578,8 @@ def run_clangsharp(command, header: Header):
     cmd = command + [
         "--file", header.input_file(),
         "--output", header.output_file(),
-        "--libraryPath", header.base,
-        "--methodClassName", header.base,
+        "--library-path", header.base,
+        "--method-class-name", header.base,
     ]
 
     for rsp in header.rsp_files():
@@ -565,6 +636,23 @@ def generate_platform_specific_headers(sdl_api, header: Header, platforms):
     check_generated_functions(sdl_api, header, output_files)
 
 
+def clang_resource_directory_arguments():
+    """
+    The Clang resource directory supplies the compiler-builtin headers (stddef.h,
+    stdarg.h, ...). ClangSharp 23.x looks for an installed, version-matched Clang;
+    there is none here, so gcc's builtin headers are named instead - the folder
+    whose include/ `gcc -print-file-name=include` reports.
+    """
+    gcc = shutil.which("gcc")
+    if gcc is None:
+        raise SystemExit("gcc is required for the C builtin headers (stddef.h, stdarg.h, ...); install gcc.")
+    include = pathlib.Path(subprocess.run([gcc, "-print-file-name=include"], check=True,
+                                          capture_output=True, text=True).stdout.strip())
+    if not (include / "stddef.h").is_file():
+        raise SystemExit(f"gcc reported {include} as its include folder, but it has no stddef.h.")
+    return ["--resource-directory", include.parent]
+
+
 def get_string_returning_functions(sdl_api):
     for f in sdl_api:
         if f["retval"] in ("const char*", "char*"):
@@ -594,6 +682,7 @@ def main():
         base_command.extend([
             "--include-directory", tools_root / "include"
         ])
+        base_command.extend(clang_resource_directory_arguments())
 
     sdl_api = get_sdl_api_dump()
 
@@ -608,7 +697,7 @@ def main():
     if str_ret_funcs:
         base_command.append("--remap")
         for name in str_ret_funcs:
-            # add unsafe prefix to `const char *` functions so that the source generator can make friendly overloads with the unprefixed name.
+            # add unsafe prefix to `const char *` functions so that the binding tool can write the friendly overloads with the unprefixed name.
             base_command.append(f"{name}={unsafe_prefix}{name}")
 
     for header in headers:
@@ -634,6 +723,12 @@ def main():
             (["SDL_PLATFORM_WINDOWS", "SDL_PLATFORM_WIN32"], "Windows", "Windows"),
             (["SDL_PLATFORM_GDK"], "GDK", "Windows"),
         ])
+
+    not_bound = [n for n in functions_not_bound if any(f["name"] == n for f in sdl_api)]
+    if not_bound:
+        print(f"[CodeBrix] {len(not_bound)} SDL function(s) deliberately not bound (functions_not_bound):")
+        for name in not_bound:
+            print(f"    {name} - {functions_not_bound[name]}")
 
 
 if __name__ == "__main__":

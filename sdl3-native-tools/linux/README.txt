@@ -202,12 +202,13 @@ THE BUILD, IN ONE PARAGRAPH
 container-build.sh copies ../SDL to scratch, applies any patches from ../patches
 (none), and configures SDL's own CMakeLists.txt with the options in pins.env: -G
 Ninja, Release, SDL_SHARED=ON, SDL_STATIC=OFF, no test library, tests or
-examples, SDL_INSTALL=OFF, SDL_DEPS_SHARED=ON, SDL_RPATH=OFF, and SDL_REVISION
-pinned to the string ppy's binaries of this commit carry (the scratch copy has
-no .git for SDL to describe), plus the per-architecture SDL_CMAKE_OPTIONS_<ARCH>
+examples, SDL_INSTALL=OFF, SDL_DEPS_SHARED=ON, SDL_RPATH=OFF, SDL_WEBGPU=OFF (no
+WebGPU / Dawn in SDL, ever - check 10 below), and SDL_REVISION
+pinned in pins.env as SDL-<version>-<7-character commit>, the form git describe
+gives (the scratch copy has no .git for SDL to describe), plus the per-architecture SDL_CMAKE_OPTIONS_<ARCH>
 (x64 and arm64: -DDECOR_0_LIB=libdecor-0.so.0 with vendored-headers/libdecor-0
 on PKG_CONFIG_PATH; riscv64: -DSDL_X11_XSCRNSAVER=OFF). These follow
-ppy/SDL3-CS's CI for the same commit (External/build.sh +
+ppy/SDL3-CS 2026.722.0's CI (External/build.sh +
 .github/workflows/build.yml: -GNinja, Release, SDL_SHARED=ON, SDL_STATIC=OFF);
 the additions are the ones a container build and this gate need. CMAKE_C_FLAGS
 adds -g (debug info for the unstripped twin; no effect on code generation) and
@@ -253,6 +254,9 @@ smoke test is item 8 but runs before item 9; both always run.)
      target. Catches a backend CMake silently switched off because a header
      went missing from an image. The full list of dlopen() sonames is recorded
      in BUILD-INFO.txt.
+ 10. No WebGPU - SDL's CMake summary must report SDL_WEBGPU OFF. There is no
+     crossover between SDL3 and WebGPU (wgpu, wgpu-native or Dawn): SDL is never
+     built with Dawn inside it, whatever SDL's default becomes.
 
 
 ================================================================================

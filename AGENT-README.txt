@@ -10,7 +10,7 @@ CodeBrix.Sdl3 is a set of C# bindings for SDL3 (Simple DirectMedia Layer 3),
 the cross-platform C library for windows, input, gamepads, audio, cameras, 2D
 rendering, the SDL GPU API and the rest of the SDL3 API - together with the
 SDL3 native library for nine runtime identifiers. It targets .NET 10 or later
-(net10.0, plus net10.0-android for Android applications).
+(net10.0, plus net11.0-android37.1 for Android applications).
 
 The bindings are a near one-to-one projection of the SDL3 C API: the same
 function, struct, enum and constant names as the C headers, as static members
@@ -68,8 +68,9 @@ X11 / Wayland / ALSA / PulseAudio / PipeWire backends at run time from the
 system, so a missing backend simply is not offered rather than failing to
 load.
 
-ANDROID: reference the package from a net10.0-android application. The
-net10.0-android build of the assembly additionally carries the SDL Java bridge
+ANDROID: reference the package from a net11.0-android application (Android API
+37.1 or later as the target platform; the minimum supported OS stays API 33).
+The net11.0-android37.1 build of the assembly additionally carries the SDL Java bridge
 (the org.libsdl.app classes, bound to C# in the Org.Libsdl.App namespace), and
 the android natives arrive in the APK automatically. SDL on Android REQUIRES
 that the application's activity is an SDLActivity - see "ANDROID" below.
@@ -203,6 +204,205 @@ MACROS
 C macros are methods marked [Macro]: SDL_VERSIONNUM, SDL_VERSIONNUM_MAJOR/
 MINOR/MICRO, SDL_WINDOWPOS_CENTERED_DISPLAY, SDL_AUDIO_BITSIZE,
 SDL_DEFINE_PIXELFORMAT and so on.
+
+NATIVE WINDOW HANDLES
+=====================
+SDLNativeWindowHandles.FromWindow(window) reads the operating-system handles of an
+SDL window from its SDL properties - what Vulkan, Direct3D, Metal, OpenGL/EGL or a
+WebGPU library needs to render into the window. It is a CodeBrix addition, knows
+nothing about any graphics API, and creates nothing:
+
+    var handles = SDLNativeWindowHandles.FromWindow(window);
+    switch (handles.System)
+    {
+        case SDLNativeWindowSystem.Windows: use(handles.Win32Hwnd, handles.Win32Instance); break;
+        case SDLNativeWindowSystem.X11:     use(handles.X11Display, handles.X11Window); break;
+        case SDLNativeWindowSystem.Wayland: use(handles.WaylandDisplay, handles.WaylandSurface); break;
+        case SDLNativeWindowSystem.Android: use(handles.AndroidWindow); break;     // ANativeWindow*
+        case SDLNativeWindowSystem.Cocoa:   /* see below */ break;
+        default: /* None: dummy/offscreen driver - no native window */ break;
+    }
+
+  - System is chosen from SDL's current video driver ("windows", "x11", "wayland",
+    "cocoa", "uikit", "android", "kmsdrm"); anything else is None. IsAvailable
+    says whether the system's primary handle is present. Only the members of the
+    reported system are set; the rest are zero.
+  - macOS: Metal-based APIs need a CAMetalLayer, not the NSWindow. Create the
+    window with SDL_WindowFlags.SDL_WINDOW_METAL, then
+    var view = SDL_Metal_CreateView(window); var layer = SDL_Metal_GetLayer(view);
+    and call SDL_Metal_DestroyView(view) before SDL_DestroyWindow.
+  - The handles belong to SDL: valid until the window is destroyed; read them on
+    the main thread, and again after a Wayland or Android surface is recreated.
+  - SDL's own WebGPU entry points (SDL_wgpu.h) are not part of this package (see
+    WHAT THIS PACKAGE DOES NOT DO); a WebGPU library takes these handles instead.
+
+
+APPLICATION HOSTS: BUILD ON SDL'S MAIN CALLBACKS (STRONGLY RECOMMENDED)
+=========================================================================
+If you are building a HOST - anything that owns the application's windows and
+its main loop, such as a UI framework's desktop host, an engine, or an app
+shell that other code renders into - build it on SDL's MAIN CALLBACKS from the
+very first line, not on a hand-written `while (running) { SDL_PollEvent ... }`
+loop. Retrofitting later means restructuring the whole host.
+
+WHY. With main callbacks SDL owns the loop and calls you: once to start, once
+per frame, once per event, once to finish. That lets SDL keep your app running
+where a hand-written loop stalls:
+  - LIVE RESIZE on macOS and Windows: the operating system runs its own modal
+    loop while the user drags a window edge, so a hand-written loop is stuck
+    inside SDL_PollEvent / SDL_PumpEvents until the drag ends and the window
+    shows stale or stretched content. With main callbacks SDL calls your
+    iterate callback for every resize step (see LIVE RESIZE below).
+  - Platforms and video targets that want to drive frame timing themselves
+    (SDL's documentation names iOS, Emscripten and Wayland's frame pacing) are
+    handled by SDL with no per-platform code in your host.
+  - Idle UI applications can sleep until input arrives
+    (SDL_HINT_MAIN_CALLBACK_RATE = "waitevent") instead of spinning.
+
+THE FOUR CALLBACKS, from C#. They are static [UnmanagedCallersOnly] methods
+(no delegates, so nothing can be garbage-collected out from under SDL):
+
+    using System;
+    using System.Runtime.CompilerServices;
+    using System.Runtime.InteropServices;
+    using CodeBrix.Sdl3;
+    using static CodeBrix.Sdl3.SDL3;
+
+    public static unsafe class HostMain
+    {
+        public static int Main()        // synchronous, on the process's main thread
+            => SDL_EnterAppMainCallbacks(0, null, &AppInit, &AppIterate, &AppEvent, &AppQuit);
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static SDL_AppResult AppInit(IntPtr* appstate, int argc, byte** argv)
+        {
+            try
+            {
+                SDL_SetAppMetadata("My App", "1.0", "com.example.myapp");
+                SDL_SetHint(SDL_HINT_MAIN_CALLBACK_RATE, "waitevent");   // idle UI: sleep until input
+                if (!SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO)) return SDL_AppResult.SDL_APP_FAILURE;
+                Host.Start();                         // create windows, renderers, host state
+                return SDL_AppResult.SDL_APP_CONTINUE;
+            }
+            catch (Exception ex) { Host.Report(ex); return SDL_AppResult.SDL_APP_FAILURE; }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static SDL_AppResult AppIterate(IntPtr appstate)
+        {
+            try { return Host.Frame(); }            // ONE frame: queued work, layout, render, present
+            catch (Exception ex) { Host.Report(ex); return SDL_AppResult.SDL_APP_FAILURE; }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static SDL_AppResult AppEvent(IntPtr appstate, SDL_Event* e)
+        {
+            try { return Host.HandleEvent(e); }     // input, window events, quit
+            catch (Exception ex) { Host.Report(ex); return SDL_AppResult.SDL_APP_FAILURE; }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void AppQuit(IntPtr appstate, SDL_AppResult result)
+        {
+            try { Host.Shutdown(result); }          // destroy windows; SDL_Quit runs after this
+            catch (Exception ex) { Host.Report(ex); }
+        }
+    }
+
+SDL_EnterAppMainCallbacks runs until a callback returns SDL_APP_SUCCESS or
+SDL_APP_FAILURE, then calls AppQuit, then SDL_Quit, and returns the process exit
+code. (C code gets the same thing through SDL_MAIN_USE_CALLBACKS in SDL_main.h;
+from C#, calling SDL_EnterAppMainCallbacks from Main is the equivalent.)
+
+HOW TO BUILD THE HOST AROUND THEM
+  1. Main stays tiny and SYNCHRONOUS: no `async Task Main`, no work before or
+     after the call. On macOS the callbacks must run on the process's main
+     thread, which is the thread .NET runs a synchronous Main on. On Android,
+     call SDL_EnterAppMainCallbacks the same way from your SDLActivity's Main()
+     override (see ANDROID).
+  2. AppInit does one-time setup and RETURNS: metadata, hints, SDL_Init, the
+     first windows. Never run a loop in it.
+  3. AppIterate renders ONE frame and returns quickly: drain the host's queue
+     of work posted from other threads, run due timers, update layout and
+     animations, render every window that is dirty, present. Never call
+     SDL_PollEvent, SDL_WaitEvent or SDL_PumpEvents anywhere in the host - SDL
+     delivers events to AppEvent itself. Never block (no Thread.Sleep, no
+     .Wait() / .Result on a Task).
+  4. AppEvent translates SDL events into the host's input and window model and
+     returns quickly. Return SDL_APP_SUCCESS when the application should end
+     (e.g. on SDL_EVENT_QUIT, or when the last window's
+     SDL_EVENT_WINDOW_CLOSE_REQUESTED is accepted). On
+     SDL_EVENT_WINDOW_EXPOSED or a size change, mark the window dirty and let
+     AppIterate draw it. One set of callbacks serves every window: route by
+     the event's windowID (SDL_GetWindowFromID).
+  5. THREADS. AppInit, AppIterate and AppQuit run on the main thread. AppEvent
+     runs on the main thread for events SDL generates there, but SDL documents
+     that it MAY run on another thread, concurrently with AppIterate, for
+     events pushed from other threads (SDL_PushEvent). So: never touch UI
+     state from AppEvent for such events - post to the host's main-thread
+     queue instead. From worker threads, hand work to the main thread with
+     SDL_RunOnMainThread, or with your own queue plus a custom event
+     (SDL_RegisterEvents + SDL_PushEvent) that also wakes a "waitevent" host.
+  6. FRAME RATE. SDL_HINT_MAIN_CALLBACK_RATE can change at any time:
+     "waitevent" while idle (AppIterate then runs only after events), a number
+     in Hz (e.g. "60") or "0" (as fast as possible) while animating. Switch to
+     a rate when an animation starts and back to "waitevent" when it ends; a
+     custom event wakes the host to make the switch from another thread.
+  7. EXCEPTIONS must never leave a callback: an exception that crosses an
+     [UnmanagedCallersOnly] boundary terminates the process. Catch everything
+     in each callback, report it, and return SDL_APP_FAILURE when the host
+     cannot continue (or SDL_APP_CONTINUE when it can).
+  8. STATE. Keep host state in managed objects reached from static fields (or
+     put a GCHandle in *appstate in AppInit and free it in AppQuit). Nothing
+     needs pinning: the callbacks are static methods.
+  9. SHUTDOWN. Destroy windows, renderers and GPU resources in AppQuit. SDL
+     calls SDL_Quit after AppQuit returns; do not call it earlier.
+ 10. RE-ENTRANCY. Write the frame code so it is safe to run whenever SDL
+     calls AppIterate - including during a live resize, from inside the
+     operating system's modal loop. Do not keep "half-finished frame" state
+     across callbacks.
+
+
+LIVE RESIZE
+===========
+While the user drags a window edge on macOS or Windows, the operating system
+runs its own modal loop. A hand-written loop stops inside SDL_PollEvent /
+SDL_PumpEvents until the drag ends, so nothing redraws. (On X11, Wayland and
+Android there is no such modal loop; an ordinary loop keeps running.) SDL offers
+two ways to keep redrawing:
+
+  1. MAIN CALLBACKS (recommended - see the section above): SDL calls
+     AppIterate for every resize step. Nothing else is needed.
+
+  2. AN EVENT WATCH, for a host that keeps its own loop: for every resize
+     step SDL sends SDL_EVENT_WINDOW_EXPOSED with window.data1 == 1. The event
+     queue is not being read at that moment, but event watches see each event
+     immediately, and SDL guarantees this event arrives on the main thread -
+     redraw right there:
+
+    public static unsafe class LiveResize
+    {
+        public static void Install() => SDL_AddEventWatch(&OnEvent, IntPtr.Zero);
+        public static void Remove()  => SDL_RemoveEventWatch(&OnEvent, IntPtr.Zero);
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static SDLBool OnEvent(IntPtr userdata, SDL_Event* e)
+        {
+            if (e->Type == SDL_EventType.SDL_EVENT_WINDOW_EXPOSED && e->window.data1 == 1)
+            {
+                try { Host.RenderWindow(e->window.windowID); }   // draw + present at the new size
+                catch (Exception ex) { Host.Report(ex); }        // never let it escape
+            }
+            return true;                                         // keep the event in the queue
+        }
+    }
+
+     Rules for the watch: act ONLY on that event (event watches can be called
+     from other threads for other events); never poll or pump events inside
+     it; and make the render path safe to call while your own loop is
+     suspended inside SDL_PollEvent - this is a nested call into your frame
+     code, which is exactly why main callbacks are the easier route.
+
 
 ERROR MODEL
 -----------
@@ -340,6 +540,24 @@ PERFORMANCE TIPS
     main thread); follow the SDL wiki rather than adding locks.
 
 
+COMPATIBILITY: OLD NAMES KEEP WORKING
+=====================================
+The public API only ever grows. When SDL removes or renames something an earlier
+CodeBrix.Sdl3 version exposed, the old name stays and keeps working:
+  - SDL_PIXELFORMAT_P408 / SDL_PIXELFORMAT_P416 are aliases of their new names,
+    SDL_PIXELFORMAT_I444 / SDL_PIXELFORMAT_I4FL (prefer the new names).
+  - SDL_PROP_TRAY_CREATE_LEFTCLICK_CALLBACK_POINTER, ..._RIGHTCLICK_... and
+    ..._MIDDLECLICK_... (callbacks bool (void *userdata, SDL_Tray *tray); true
+    shows the menu) are still honoured by SDL_CreateTrayWithProperties. New
+    code should use SDL_PROP_TRAY_CREATE_ACTIVATE_CALLBACK_POINTER,
+    ..._CONTEXT_MENU_... and ..._SECONDARY_ACTIVATE_... (callbacks void (void
+    *userdata, SDL_Tray *tray, const SDL_FPoint *position)) with
+    SDL_ShowTrayMenu.
+  - SDL_HINT_JOYSTICK_RAWINPUT, SDL_HINT_JOYSTICK_RAWINPUT_CORRELATE_XINPUT,
+    SDL_HINT_JOYSTICK_WGI and SDL_HINT_JOYSTICK_THREAD still exist, but SDL
+    removed what they controlled: setting them has no effect.
+
+
 COMMON PITFALLS TO AVOID
 ========================
   - `using SDL;` does not compile - the namespace is CodeBrix.Sdl3.
@@ -379,6 +597,10 @@ WHAT THIS PACKAGE DOES NOT DO
   - No higher-level object model (no Window class, no game loop) - it is the
     SDL3 API as SDL defines it.
   - No managed wrappers around variadic functions (see COMMON PITFALLS).
+  - SDL's WebGPU API (SDL_wgpu.h) is not available in CodeBrix.Sdl3, and the
+    SDL natives are built without WebGPU. To render with WebGPU, create the
+    surface from the window's native handles (SDLNativeWindowHandles, or
+    SDL_GetWindowProperties).
 
 
 WORKING EXAMPLES ON GITHUB
@@ -410,11 +632,14 @@ QUICK REFERENCE CARD
     Strings out     string? (friendly) / Unsafe_SDL_X (byte*)
     Arrays          using var a = SDL_GetGamepads(); foreach (var id in a)
     Headless        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy")
+    Native handles  SDLNativeWindowHandles.FromWindow(window) -> System + HWND/X11/Wayland/...
+    App host        SDL_EnterAppMainCallbacks(0, null, &AppInit, &AppIterate, &AppEvent, &AppQuit)
+    Live resize     main callbacks, or an event watch on SDL_EVENT_WINDOW_EXPOSED with data1 == 1
     Version         SDL_GetVersion(), SDL_GetRevision(), SDL_VERSION
     Android         MainActivity : Org.Libsdl.App.SDLActivity
     Variadics       Windows only - use the non-variadic alternative
 
-Target: .NET 10 or later (net10.0, net10.0-android)
+Target: .NET 10 or later (net10.0), and net11.0-android37.1 for Android
 License: MIT AND Zlib
 
 

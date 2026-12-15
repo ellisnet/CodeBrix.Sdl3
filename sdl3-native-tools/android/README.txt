@@ -4,8 +4,8 @@ and SDL3AndroidBridge.jar
 ================================================================================
 
 The source is ../SDL, the same unmodified vendored snapshot as every other build
-(SDL commit a8591d943b7079b17fdd018dc04ec9c71dc94ae4, version header 3.5.0,
-zlib). No patches are required. Nothing is downloaded during a build, and
+(SDL commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef, version header 3.5.0,
+CodeBrix name 3.5.0.20261214, zlib). No patches are required. Nothing is downloaded during a build, and
 nothing in a dotnet build invokes these scripts.
 
   pins.json      NDK revision, API floor, cmake/ninja minimums, SDL commit, the
@@ -45,12 +45,12 @@ SDLAudioManager, SDLControllerManager, HIDDeviceManager and friends live in
 ../SDL/android-project/app/src/main/java/org/libsdl/app/, and libSDL3.so's
 JNI_OnLoad registers the native methods they declare. The jar and both .so
 files MUST come from the same SDL commit; verify.py checks that every `native`
-method in those Java sources (66 of them) is named in the library's JNI
+method in those Java sources is named in the library's JNI
 registration tables, so a mismatched pair fails the gate.
 
 build-jar.sh is ppy/SDL3-CS's five-line recipe made reproducible:
   javac --release 11 -encoding utf8 -classpath <android.jar> org/libsdl/app/*.java
-  jar --create --date=2026-07-19T00:00:00Z <sorted class list>
+  jar --create --date=2026-12-14T00:00:00Z <sorted class list>
 --release 11 gives class file version 55, what SDL's own Gradle project targets.
 -DSDL_ANDROID_JAR=OFF keeps SDL's CMake from trying to build its own jar.
 
@@ -103,7 +103,9 @@ android.toolchain.cmake and these options:
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON
   -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF
   -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_ANDROID_JAR=OFF
-  -DSDL_REVISION=SDL-3.5.0-a8591d9
+  -DSDL_WEBGPU=OFF (no WebGPU / Dawn in SDL, ever; build.py also asserts that
+                   SDL's CMake summary reports it OFF)
+  -DSDL_REVISION=SDL-3.5.0-5b2815e
   C/C++ flags : -g, -ffile-prefix-map for the scratch source, build and NDK
                 folders, -fdebug-compilation-dir=build (no build path in the
                 binaries or their debug info)
@@ -113,7 +115,7 @@ android.toolchain.cmake and these options:
 then strips with llvm-strip --strip-unneeded and cross-compiles ../smoke-test.c
 for the ABI. The API floor is 33, NOT the 21 that SDL's Gradle project and ppy's
 CI use: 33 is the CodeBrix Android floor (dav1d, Audio.Android, and the
-package's net10.0-android SupportedOSPlatformVersion).
+package's android-TFM SupportedOSPlatformVersion).
 
 Each ../output/android-<arch>/ gets libSDL3.so, unstripped/libSDL3.so (with
 DWARF), LICENSE-SDL3.txt (SDL's LICENSE.txt verbatim), smoke-test,

@@ -1,0 +1,6 @@
+# CodeBrix: these two are hand-written in src/CodeBrix.Sdl3/Bindings/SDL_tray.cs, which
+# keeps the tray click callbacks of earlier CodeBrix.Sdl3 versions working on the reworked
+# SDL tray API (additive-only - see ../README.txt). The P/Invoke declarations live there too.
+--exclude
+SDL_CreateTrayWithProperties
+SDL_DestroyTray

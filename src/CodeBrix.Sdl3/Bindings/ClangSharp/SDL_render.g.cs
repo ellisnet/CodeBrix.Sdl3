@@ -59,6 +59,7 @@ public enum SDL_RendererLogicalPresentation
     SDL_LOGICAL_PRESENTATION_LETTERBOX,
     SDL_LOGICAL_PRESENTATION_OVERSCAN,
     SDL_LOGICAL_PRESENTATION_INTEGER_SCALE,
+    SDL_LOGICAL_PRESENTATION_CUSTOM,
 }
 
 public partial struct SDL_Renderer
@@ -132,6 +133,14 @@ public static unsafe partial class SDL3
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern SDL_Renderer* SDL_CreateSoftwareRenderer(SDL_Surface* surface);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetSoftwareRendererWindow(SDL_Renderer* renderer, SDL_Window* window);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetSoftwareRendererSurface(SDL_Renderer* renderer, SDL_Surface* surface);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern SDL_Renderer* SDL_GetRenderer(SDL_Window* window);
@@ -268,6 +277,10 @@ public static unsafe partial class SDL3
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetRenderLogicalPresentationRect(SDL_Renderer* renderer, [NativeTypeName("const SDL_FRect *")] SDL_FRect* rect);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
     public static extern SDLBool SDL_GetRenderLogicalPresentationRect(SDL_Renderer* renderer, SDL_FRect* rect);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -292,6 +305,14 @@ public static unsafe partial class SDL3
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetRenderViewportFloat(SDL_Renderer* renderer, [NativeTypeName("const SDL_FRect *")] SDL_FRect* rect);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_GetRenderViewportFloat(SDL_Renderer* renderer, SDL_FRect* rect);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
     public static extern SDLBool SDL_RenderViewportSet(SDL_Renderer* renderer);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -305,6 +326,14 @@ public static unsafe partial class SDL3
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("bool")]
     public static extern SDLBool SDL_GetRenderClipRect(SDL_Renderer* renderer, SDL_Rect* rect);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetRenderClipRectFloat(SDL_Renderer* renderer, [NativeTypeName("const SDL_FRect *")] SDL_FRect* rect);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_GetRenderClipRectFloat(SDL_Renderer* renderer, SDL_FRect* rect);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("bool")]
@@ -341,6 +370,14 @@ public static unsafe partial class SDL3
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("bool")]
     public static extern SDLBool SDL_GetRenderColorScale(SDL_Renderer* renderer, float* scale);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetRenderHDRHeadroom(SDL_Renderer* renderer, float headroom);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_GetRenderHDRHeadroom(SDL_Renderer* renderer, float* headroom);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("bool")]
@@ -480,6 +517,12 @@ public static unsafe partial class SDL3
     public static extern SDLBool SDL_GetDefaultTextureScaleMode(SDL_Renderer* renderer, SDL_ScaleMode* scale_mode);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern SDL_Texture* SDL_LoadTexture_IO(SDL_Renderer* renderer, SDL_IOStream* src, [NativeTypeName("bool")] SDLBool closeio);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern SDL_Texture* SDL_LoadTexture(SDL_Renderer* renderer, [NativeTypeName("const char *")] byte* file);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern SDL_GPURenderState* SDL_CreateGPURenderState(SDL_Renderer* renderer, [NativeTypeName("const SDL_GPURenderStateCreateInfo *")] SDL_GPURenderStateCreateInfo* createinfo);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -532,11 +575,26 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_RENDERER_CREATE_GPU_SHADERS_SPIRV_BOOLEAN \"SDL.renderer.create.gpu.shaders_spirv\"")]
     public static ReadOnlySpan<byte> SDL_PROP_RENDERER_CREATE_GPU_SHADERS_SPIRV_BOOLEAN => "SDL.renderer.create.gpu.shaders_spirv"u8;
 
+    [NativeTypeName("#define SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXBC_BOOLEAN \"SDL.renderer.create.gpu.shaders_dxbc\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXBC_BOOLEAN => "SDL.renderer.create.gpu.shaders_dxbc"u8;
+
     [NativeTypeName("#define SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXIL_BOOLEAN \"SDL.renderer.create.gpu.shaders_dxil\"")]
     public static ReadOnlySpan<byte> SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXIL_BOOLEAN => "SDL.renderer.create.gpu.shaders_dxil"u8;
 
     [NativeTypeName("#define SDL_PROP_RENDERER_CREATE_GPU_SHADERS_MSL_BOOLEAN \"SDL.renderer.create.gpu.shaders_msl\"")]
     public static ReadOnlySpan<byte> SDL_PROP_RENDERER_CREATE_GPU_SHADERS_MSL_BOOLEAN => "SDL.renderer.create.gpu.shaders_msl"u8;
+
+    [NativeTypeName("#define SDL_PROP_RENDERER_CREATE_GPU_SHADERS_METALLIB_BOOLEAN \"SDL.renderer.create.gpu.shaders_metallib\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_RENDERER_CREATE_GPU_SHADERS_METALLIB_BOOLEAN => "SDL.renderer.create.gpu.shaders_metallib"u8;
+
+    [NativeTypeName("#define SDL_PROP_RENDERER_CREATE_GPU_SHADERS_PRIVATE_BOOLEAN \"SDL.renderer.create.gpu.shaders_private\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_RENDERER_CREATE_GPU_SHADERS_PRIVATE_BOOLEAN => "SDL.renderer.create.gpu.shaders_private"u8;
+
+    [NativeTypeName("#define SDL_PROP_RENDERER_CREATE_METAL_DEVICE_POINTER \"SDL.renderer.create.metal.device\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_RENDERER_CREATE_METAL_DEVICE_POINTER => "SDL.renderer.create.metal.device"u8;
+
+    [NativeTypeName("#define SDL_PROP_RENDERER_CREATE_METAL_COMMAND_QUEUE_POINTER \"SDL.renderer.create.metal.command_queue\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_RENDERER_CREATE_METAL_COMMAND_QUEUE_POINTER => "SDL.renderer.create.metal.command_queue"u8;
 
     [NativeTypeName("#define SDL_PROP_RENDERER_CREATE_VULKAN_INSTANCE_POINTER \"SDL.renderer.create.vulkan.instance\"")]
     public static ReadOnlySpan<byte> SDL_PROP_RENDERER_CREATE_VULKAN_INSTANCE_POINTER => "SDL.renderer.create.vulkan.instance"u8;
@@ -607,6 +665,12 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_RENDERER_D3D12_COMMAND_QUEUE_POINTER \"SDL.renderer.d3d12.command_queue\"")]
     public static ReadOnlySpan<byte> SDL_PROP_RENDERER_D3D12_COMMAND_QUEUE_POINTER => "SDL.renderer.d3d12.command_queue"u8;
 
+    [NativeTypeName("#define SDL_PROP_RENDERER_METAL_DEVICE_POINTER \"SDL.renderer.metal.device\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_RENDERER_METAL_DEVICE_POINTER => "SDL.renderer.metal.device"u8;
+
+    [NativeTypeName("#define SDL_PROP_RENDERER_METAL_COMMAND_QUEUE_POINTER \"SDL.renderer.metal.command_queue\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_RENDERER_METAL_COMMAND_QUEUE_POINTER => "SDL.renderer.metal.command_queue"u8;
+
     [NativeTypeName("#define SDL_PROP_RENDERER_VULKAN_INSTANCE_POINTER \"SDL.renderer.vulkan.instance\"")]
     public static ReadOnlySpan<byte> SDL_PROP_RENDERER_VULKAN_INSTANCE_POINTER => "SDL.renderer.vulkan.instance"u8;
 
@@ -676,6 +740,21 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_METAL_PIXELBUFFER_POINTER \"SDL.texture.create.metal.pixelbuffer\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_METAL_PIXELBUFFER_POINTER => "SDL.texture.create.metal.pixelbuffer"u8;
 
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_POINTER \"SDL.texture.create.metal.texture\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_POINTER => "SDL.texture.create.metal.texture"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_UV_POINTER \"SDL.texture.create.metal.texture_uv\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_UV_POINTER => "SDL.texture.create.metal.texture_uv"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_U_POINTER \"SDL.texture.create.metal.texture_u\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_U_POINTER => "SDL.texture.create.metal.texture_u"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_V_POINTER \"SDL.texture.create.metal.texture_v\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_V_POINTER => "SDL.texture.create.metal.texture_v"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_USAGE_NUMBER \"SDL.texture.create.metal.texture_usage\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_METAL_TEXTURE_USAGE_NUMBER => "SDL.texture.create.metal.texture_usage"u8;
+
     [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_OPENGL_TEXTURE_NUMBER \"SDL.texture.create.opengl.texture\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_OPENGL_TEXTURE_NUMBER => "SDL.texture.create.opengl.texture"u8;
 
@@ -703,8 +782,23 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_NUMBER \"SDL.texture.create.vulkan.texture\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_NUMBER => "SDL.texture.create.vulkan.texture"u8;
 
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_U_NUMBER \"SDL.texture.create.vulkan.texture_u\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_U_NUMBER => "SDL.texture.create.vulkan.texture_u"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_UV_NUMBER \"SDL.texture.create.vulkan.texture_uv\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_UV_NUMBER => "SDL.texture.create.vulkan.texture_uv"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_V_NUMBER \"SDL.texture.create.vulkan.texture_v\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_V_NUMBER => "SDL.texture.create.vulkan.texture_v"u8;
+
     [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_VULKAN_LAYOUT_NUMBER \"SDL.texture.create.vulkan.layout\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_VULKAN_LAYOUT_NUMBER => "SDL.texture.create.vulkan.layout"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_VULKAN_USAGE_NUMBER \"SDL.texture.create.vulkan.usage\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_VULKAN_USAGE_NUMBER => "SDL.texture.create.vulkan.usage"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_VULKAN_ANDROID_HARDWARE_BUFFER_POINTER \"SDL.texture.create.vulkan.android_hardware_buffer\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_VULKAN_ANDROID_HARDWARE_BUFFER_POINTER => "SDL.texture.create.vulkan.android_hardware_buffer"u8;
 
     [NativeTypeName("#define SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER \"SDL.texture.create.gpu.texture\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER => "SDL.texture.create.gpu.texture"u8;
@@ -757,6 +851,18 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_PROP_TEXTURE_D3D12_TEXTURE_V_POINTER \"SDL.texture.d3d12.texture_v\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_D3D12_TEXTURE_V_POINTER => "SDL.texture.d3d12.texture_v"u8;
 
+    [NativeTypeName("#define SDL_PROP_TEXTURE_METAL_TEXTURE_POINTER \"SDL.texture.metal.texture\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_METAL_TEXTURE_POINTER => "SDL.texture.metal.texture"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_METAL_TEXTURE_UV_POINTER \"SDL.texture.metal.texture_uv\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_METAL_TEXTURE_UV_POINTER => "SDL.texture.metal.texture_uv"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_METAL_TEXTURE_U_POINTER \"SDL.texture.metal.texture_u\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_METAL_TEXTURE_U_POINTER => "SDL.texture.metal.texture_u"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_METAL_TEXTURE_V_POINTER \"SDL.texture.metal.texture_v\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_METAL_TEXTURE_V_POINTER => "SDL.texture.metal.texture_v"u8;
+
     [NativeTypeName("#define SDL_PROP_TEXTURE_OPENGL_TEXTURE_NUMBER \"SDL.texture.opengl.texture\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_OPENGL_TEXTURE_NUMBER => "SDL.texture.opengl.texture"u8;
 
@@ -795,6 +901,15 @@ public static unsafe partial class SDL3
 
     [NativeTypeName("#define SDL_PROP_TEXTURE_VULKAN_TEXTURE_NUMBER \"SDL.texture.vulkan.texture\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_VULKAN_TEXTURE_NUMBER => "SDL.texture.vulkan.texture"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_VULKAN_TEXTURE_UV_NUMBER \"SDL.texture.vulkan.texture_uv\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_VULKAN_TEXTURE_UV_NUMBER => "SDL.texture.vulkan.texture_uv"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_VULKAN_TEXTURE_U_NUMBER \"SDL.texture.vulkan.texture_u\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_VULKAN_TEXTURE_U_NUMBER => "SDL.texture.vulkan.texture_u"u8;
+
+    [NativeTypeName("#define SDL_PROP_TEXTURE_VULKAN_TEXTURE_V_NUMBER \"SDL.texture.vulkan.texture_v\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_VULKAN_TEXTURE_V_NUMBER => "SDL.texture.vulkan.texture_v"u8;
 
     [NativeTypeName("#define SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER \"SDL.texture.gpu.texture\"")]
     public static ReadOnlySpan<byte> SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER => "SDL.texture.gpu.texture"u8;

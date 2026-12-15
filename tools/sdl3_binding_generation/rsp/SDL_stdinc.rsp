@@ -9,8 +9,10 @@ SDL_SLOW_MEMSET
 SDL_DISABLE_ALLOCA
 
 # Prevent SDL from using compiler intrinsics __builtin_mul_overflow and __builtin_add_overflow.
+# (Undefining a builtin macro is intended here, so clang's warning about it is turned off.)
 --additional
 --undefine-macro=__has_builtin
+-Wno-builtin-macro-redefined
 
 # Exclude symbols that differ on Windows and Unix
 --exclude

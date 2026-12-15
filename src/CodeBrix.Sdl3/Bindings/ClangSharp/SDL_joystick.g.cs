@@ -355,6 +355,25 @@ public static unsafe partial class SDL3
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_JoystickHasSensor(SDL_Joystick* joystick, SDL_SensorType type);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_SetJoystickSensorEnabled(SDL_Joystick* joystick, SDL_SensorType type, [NativeTypeName("bool")] SDLBool enabled);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_JoystickSensorEnabled(SDL_Joystick* joystick, SDL_SensorType type);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern float SDL_GetJoystickSensorDataRate(SDL_Joystick* joystick, SDL_SensorType type);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
+    public static extern SDLBool SDL_GetJoystickSensorData(SDL_Joystick* joystick, SDL_SensorType type, float* data, int num_values);
+
+    [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("bool")]
     public static extern SDLBool SDL_RumbleJoystick(SDL_Joystick* joystick, [NativeTypeName("Uint16")] ushort low_frequency_rumble, [NativeTypeName("Uint16")] ushort high_frequency_rumble, [NativeTypeName("Uint32")] uint duration_ms);
 
     [DllImport("SDL3", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -384,6 +403,9 @@ public static unsafe partial class SDL3
     [NativeTypeName("#define SDL_JOYSTICK_AXIS_MIN -32768")]
     public const int SDL_JOYSTICK_AXIS_MIN = -32768;
 
+    [NativeTypeName("#define SDL_PROP_JOYSTICK_CONTAINER_ID_STRING \"SDL.joystick.container_id\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_JOYSTICK_CONTAINER_ID_STRING => "SDL.joystick.container_id"u8;
+
     [NativeTypeName("#define SDL_PROP_JOYSTICK_CAP_MONO_LED_BOOLEAN \"SDL.joystick.cap.mono_led\"")]
     public static ReadOnlySpan<byte> SDL_PROP_JOYSTICK_CAP_MONO_LED_BOOLEAN => "SDL.joystick.cap.mono_led"u8;
 
@@ -398,6 +420,9 @@ public static unsafe partial class SDL3
 
     [NativeTypeName("#define SDL_PROP_JOYSTICK_CAP_TRIGGER_RUMBLE_BOOLEAN \"SDL.joystick.cap.trigger_rumble\"")]
     public static ReadOnlySpan<byte> SDL_PROP_JOYSTICK_CAP_TRIGGER_RUMBLE_BOOLEAN => "SDL.joystick.cap.trigger_rumble"u8;
+
+    [NativeTypeName("#define SDL_PROP_JOYSTICK_SYSTEM_GUIDE_BUTTON_BOOLEAN \"SDL.joystick.system_guide_button\"")]
+    public static ReadOnlySpan<byte> SDL_PROP_JOYSTICK_SYSTEM_GUIDE_BUTTON_BOOLEAN => "SDL.joystick.system_guide_button"u8;
 
     [NativeTypeName("#define SDL_HAT_CENTERED 0x00u")]
     public const uint SDL_HAT_CENTERED = 0x00U;

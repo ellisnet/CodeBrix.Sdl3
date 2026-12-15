@@ -28,8 +28,9 @@ CodeBrix.Sdl3 has no dependencies other than .NET. The SDL3 native library for e
 * All SDL3 `#define` constants, enums, structs, callbacks and macros, as C# constants, enums, structs, function pointers and methods
 * Friendly overloads that take C# strings for `const char *` parameters and return C# strings for `char *` results
 * `SDLBool`, `Utf8String` and SDL-owned array helpers that free SDL memory when disposed
+* `SDLNativeWindowHandles`: the operating-system handles of an SDL window (Win32, X11, Wayland, Cocoa, UIKit, Android, KMS/DRM), ready to hand to any graphics API
 * Native libraries for nine runtime identifiers, selected automatically by NuGet: `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64`, `linux-arm64`, `linux-riscv64`, `android-x64`, `android-arm64`
-* A `net10.0-android` build that carries the SDL Java bridge (`SDLActivity`) for Android applications
+* A `net11.0-android37.1` build that carries the SDL Java bridge (`SDLActivity`) for Android applications
 
 ## Native assets
 

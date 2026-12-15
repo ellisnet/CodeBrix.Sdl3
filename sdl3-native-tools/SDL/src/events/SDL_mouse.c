@@ -569,9 +569,32 @@ void SDL_ResetMouse(void)
 }
 #endif // 0
 
+// Clamp a position to the window bounds, keeping fractional positions in the last pixel
+static void ClampMousePositionToWindow(SDL_Window *window, float *x, float *y)
+{
+    if (window->w > 0) {
+        if (*x < 0.0f) {
+            *x = 0.0f;
+        } else if (*x >= (float)window->w) {
+            *x = (float)(window->w - 1);
+        }
+    }
+    if (window->h > 0) {
+        if (*y < 0.0f) {
+            *y = 0.0f;
+        } else if (*y >= (float)window->h) {
+            *y = (float)(window->h - 1);
+        }
+    }
+}
+
 void SDL_SetMouseFocus(SDL_Window *window)
 {
     SDL_Mouse *mouse = SDL_GetMouse();
+
+    if (SDL_IsMousePassthroughWindow(window)) {
+        window = NULL;
+    }
 
     if (mouse->focus == window) {
         return;
@@ -603,6 +626,11 @@ void SDL_SetMouseFocus(SDL_Window *window)
 
     // Update cursor visibility
     SDL_RedrawCursor();
+
+    if (window && SDL_WindowsCantLoseFocus()) {
+        // The mouse may have been left outside by a previous, larger window
+        SDL_ConstrainMouseToWindow(window);
+    }
 }
 
 bool SDL_MousePositionInWindow(SDL_Window *window, float x, float y)
@@ -623,7 +651,11 @@ bool SDL_MousePositionInWindow(SDL_Window *window, float x, float y)
 static bool SDL_UpdateMouseFocus(SDL_Window *window, float x, float y, Uint32 buttonstate, bool send_mouse_motion)
 {
     SDL_Mouse *mouse = SDL_GetMouse();
-    bool inWindow = SDL_MousePositionInWindow(window, x, y);
+    bool inWindow = false;
+
+    if (!SDL_IsMousePassthroughWindow(window)) {
+        inWindow = SDL_MousePositionInWindow(window, x, y);
+    }
 
     if (!inWindow) {
         if (window == mouse->focus) {
@@ -652,14 +684,60 @@ static bool SDL_UpdateMouseFocus(SDL_Window *window, float x, float y, Uint32 bu
 
 void SDL_SendMouseMotion(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, bool relative, float x, float y)
 {
+    if (SDL_IsMousePassthroughWindow(window)) {
+        return;
+    }
+
     if (window && !relative) {
         SDL_Mouse *mouse = SDL_GetMouse();
+
+        // If the mouse can't leave the window, keep it inside instead of losing focus
+        if (SDL_WindowsCantLoseFocus()) {
+            ClampMousePositionToWindow(window, &x, &y);
+        }
+
         if (!SDL_UpdateMouseFocus(window, x, y, SDL_GetMouseButtonState(mouse, mouseID, true), (mouseID != SDL_TOUCH_MOUSEID && mouseID != SDL_PEN_MOUSEID))) {
             return;
         }
     }
 
     SDL_PrivateSendMouseMotion(timestamp, window, mouseID, relative, x, y);
+}
+
+void SDL_SendMouseWarp(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, float x, float y)
+{
+    SDL_Mouse *mouse = SDL_GetMouse();
+
+    // Ignore the previous position when we warp, as warps don't generate relative motion.
+    mouse->last_x = x;
+    mouse->last_y = y;
+    mouse->has_position = false;
+
+    if (mouse->relative_mode) {
+        /* Sending motion events when warping while relative mode is active can confuse
+         * clients that don't expect it, so just update the absolute position and don't
+         * generate a motion event unless SDL_HINT_MOUSE_RELATIVE_WARP_MOTION is set.
+         */
+        if (!mouse->relative_mode_warp_motion) {
+            mouse->x = x;
+            mouse->y = y;
+            mouse->has_position = true;
+            return;
+        }
+    }
+
+    SDL_SendMouseMotion(timestamp, window, mouseID, false, x, y);
+}
+
+void SDL_ConstrainMouseToWindow(SDL_Window *window)
+{
+    SDL_Mouse *mouse = SDL_GetMouse();
+    float x = mouse->x;
+    float y = mouse->y;
+    ClampMousePositionToWindow(window, &x, &y);
+    if (x != mouse->x || y != mouse->y) {
+        SDL_PerformWarpMouseInWindow(window, x, y, false);
+    }
 }
 
 static void ConstrainMousePosition(SDL_Mouse *mouse, SDL_Window *window, float *x, float *y)
@@ -918,6 +996,14 @@ static void SDL_PrivateSendMouseButton(Uint64 timestamp, SDL_Window *window, SDL
     }
     buttonstate = source->buttonstate;
 
+    if (SDL_IsMousePassthroughWindow(window)) {
+        // Releases of buttons pressed before passthrough was enabled still go through,
+        // so the button state doesn't get stuck and automatic mouse capture is released.
+        if (down || !(buttonstate & SDL_BUTTON_MASK(button))) {
+            return;
+        }
+    }
+
     // SDL_HINT_MOUSE_TOUCH_EVENTS: controlling whether mouse events should generate synthetic touch events
     if (mouse->mouse_touch_events) {
         if (mouseID != SDL_TOUCH_MOUSEID && mouseID != SDL_PEN_MOUSEID && button == SDL_BUTTON_LEFT) {
@@ -995,10 +1081,16 @@ static void SDL_PrivateSendMouseButton(Uint64 timestamp, SDL_Window *window, SDL
             mouseID = source->mouseID;
         }
 
+        SDL_Window *event_window = mouse->focus;
+        if (!event_window && SDL_IsMousePassthroughWindow(window)) {
+            // This is the release of a button that was held when mouse passthrough was enabled
+            event_window = window;
+        }
+
         SDL_Event event;
         event.type = type;
         event.common.timestamp = timestamp;
-        event.button.windowID = mouse->focus ? mouse->focus->id : 0;
+        event.button.windowID = event_window ? event_window->id : 0;
         event.button.which = mouseID;
         event.button.down = down;
         event.button.button = button;
@@ -1033,6 +1125,10 @@ void SDL_SendMouseButton(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouse
 void SDL_SendMouseWheel(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, float x, float y, SDL_MouseWheelDirection direction)
 {
     SDL_Mouse *mouse = SDL_GetMouse();
+
+    if (SDL_IsMousePassthroughWindow(window)) {
+        return;
+    }
 
     if (window) {
         SDL_SetMouseFocus(window);
@@ -1263,24 +1359,34 @@ void SDL_PerformWarpMouseInWindow(SDL_Window *window, float x, float y, bool ign
         return;
     }
 
-    // Ignore the previous position when we warp
-    mouse->last_x = x;
-    mouse->last_y = y;
-    mouse->has_position = false;
+    // Make sure the position is actually in the window, otherwise we might lose focus
+    if (!(window->flags & SDL_WINDOW_MOUSE_CAPTURE)) {
+        ClampMousePositionToWindow(window, &x, &y);
+    }
 
-    if (mouse->relative_mode && !ignore_relative_mode) {
-        /* 2.0.22 made warping in relative mode actually functional, which
-         * surprised many applications that weren't expecting the additional
-         * mouse motion.
-         *
-         * So for now, warping in relative mode adjusts the absolution position
-         * but doesn't generate motion events, unless SDL_HINT_MOUSE_RELATIVE_WARP_MOTION is set.
-         */
-        if (!mouse->relative_mode_warp_motion) {
-            mouse->x = x;
-            mouse->y = y;
-            mouse->has_position = true;
-            return;
+    /* If the backend sends explicit warp events, this will be taken care of if/when the pointer actually warps,
+     * Warps when in relative save the position to be applied when leaving relative mode.
+     */
+    if (!mouse->have_explicit_warp_event || mouse->relative_mode) {
+        // Ignore the previous position when we warp, as warps don't generate relative motion.
+        mouse->last_x = x;
+        mouse->last_y = y;
+        mouse->has_position = false;
+
+        if (mouse->relative_mode && !ignore_relative_mode) {
+            /* 2.0.22 made warping in relative mode actually functional, which
+             * surprised many applications that weren't expecting the additional
+             * mouse motion.
+             *
+             * So for now, warping in relative mode adjusts the absolute position, but
+             * doesn't generate motion events, unless SDL_HINT_MOUSE_RELATIVE_WARP_MOTION is set.
+             */
+            if (!mouse->relative_mode_warp_motion) {
+                mouse->x = x;
+                mouse->y = y;
+                mouse->has_position = true;
+                return;
+            }
         }
     }
 
@@ -1443,10 +1549,15 @@ bool SDL_UpdateMouseCapture(bool force_release)
     }
 
     if (!force_release) {
-        if (SDL_GetMessageBoxCount() == 0 &&
-            (mouse->capture_desired || (mouse->auto_capture && SDL_GetMouseButtonState(mouse, SDL_GLOBAL_MOUSE_ID, false) != 0))) {
+        const bool auto_captured = (mouse->auto_capture && SDL_GetMouseButtonState(mouse, SDL_GLOBAL_MOUSE_ID, false) != 0);
+        if (SDL_GetMessageBoxCount() == 0 && (mouse->capture_desired || auto_captured)) {
             if (!mouse->relative_mode) {
                 capture_window = mouse->focus;
+
+                // A window that enabled mouse passthrough while buttons were held keeps the automatic capture
+                if (!capture_window && auto_captured && SDL_IsMousePassthroughWindow(mouse->capture_window)) {
+                    capture_window = mouse->capture_window;
+                }
             }
         }
     }
@@ -1552,6 +1663,7 @@ SDL_Cursor *SDL_CreateCursor(const Uint8 *data, const Uint8 *mask, int w, int h,
             maskb <<= 1;
         }
     }
+    SDL_SetBooleanProperty(SDL_GetSurfaceProperties(surface), SDL_PROP_SURFACE_MONOCHROME_CURSOR_BOOLEAN, true);
 
     cursor = SDL_CreateColorCursor(surface, hot_x, hot_y);
 
@@ -1691,14 +1803,10 @@ SDL_Cursor *SDL_CreateAnimatedCursor(SDL_CursorFrameInfo *frames, int frame_coun
             goto cleanup;
         }
 
-        if (frames[i].surface->format == SDL_PIXELFORMAT_ARGB8888) {
-            temp_frames[i].surface = frames[i].surface;
-        } else {
-            SDL_Surface *temp = SDL_ConvertSurface(frames[i].surface, SDL_PIXELFORMAT_ARGB8888);
-            if (!temp) {
-                goto cleanup;
-            }
-            temp_frames[i].surface = temp;
+        // Convert the frame and its alternate images into ARGB8888
+        temp_frames[i].surface = SDL_ConvertSurfaceImages(frames[i].surface, SDL_PIXELFORMAT_ARGB8888);
+        if (!temp_frames[i].surface) {
+            goto cleanup;
         }
         temp_frames[i].duration = frames[i].duration;
     }
@@ -1727,9 +1835,7 @@ SDL_Cursor *SDL_CreateAnimatedCursor(SDL_CursorFrameInfo *frames, int frame_coun
 cleanup:
     // Clean up any temporary converted surfaces.
     for (int i = 0; i < frame_count; ++i) {
-        if (temp_frames[i].surface && frames[i].surface != temp_frames[i].surface) {
-            SDL_DestroySurface(temp_frames[i].surface);
-        }
+        SDL_DestroySurface(temp_frames[i].surface);
     }
 
     SDL_small_free(temp_frames, isstack);
@@ -1760,13 +1866,12 @@ SDL_Cursor *SDL_CreateColorCursor(SDL_Surface *surface, int hot_x, int hot_y)
         return NULL;
     }
 
-    if (surface->format != SDL_PIXELFORMAT_ARGB8888) {
-        temp = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_ARGB8888);
-        if (!temp) {
-            return NULL;
-        }
-        surface = temp;
+    // Convert the cursor and its alternate images into ARGB8888
+    temp = SDL_ConvertSurfaceImages(surface, SDL_PIXELFORMAT_ARGB8888);
+    if (!temp) {
+        return NULL;
     }
+    surface = temp;
 
     if (mouse->CreateCursor) {
         cursor = mouse->CreateCursor(surface, hot_x, hot_y);

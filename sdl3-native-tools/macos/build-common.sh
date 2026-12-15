@@ -61,7 +61,10 @@ EXPECTED_INSTALL_NAME="@rpath/libSDL3.0.dylib"
 # DWARF to collect (the shipped file is stripped afterwards). The architecture and the
 # deployment target are added per RID by build_sdl.
 # ----------------------------------------------------------------------------------------------
-SDL_CMAKE_OPTIONS_MACOS="-DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_FRAMEWORK=OFF -DSDL_RPATH=OFF"
+# -DSDL_WEBGPU=OFF: no crossover between SDL3 and WebGPU (Jeremy, 2026-12-15). SDL already makes
+# WebGPU unavailable on Apple platforms; it is passed anyway so all four build routes say the same,
+# and check 11 (verify_dylib) fails a build whose summary ever shows SDL_WEBGPU ON.
+SDL_CMAKE_OPTIONS_MACOS="-DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_FRAMEWORK=OFF -DSDL_RPATH=OFF -DSDL_WEBGPU=OFF"
 
 # ----------------------------------------------------------------------------------------------
 # Deployment targets - the oldest macOS each slice loads on. ppy's for this SDL commit, kept so a
@@ -312,6 +315,12 @@ verify_dylib() {
     # 8. Code signature, valid after strip.
     if codesign -v "$dylib" > /dev/null 2>&1; then gate_pass "code signature valid (ad-hoc)"
     else gate_fail "codesign -v fails - Apple Silicon refuses to load an unsigned or broken-signature arm64 dylib"; fi
+
+    # 11. No WebGPU in SDL (README.txt numbering): the CMake summary must not show SDL_WEBGPU ON. (On Apple platforms the
+    #    option is unavailable, so the summary may show it OFF or not list it at all - both pass.)
+    if grep -Eq 'SDL_WEBGPU[[:space:]]+\(Wanted: [A-Z]+\): ON' "$(dirname "$dylib")/cmake-summary.txt" 2>/dev/null; then
+        gate_fail "SDL's CMake summary shows SDL_WEBGPU ON - WebGPU must never be compiled into SDL"
+    else gate_pass "SDL_WEBGPU is not ON (no WebGPU / Dawn in SDL)"; fi
 
     if [ "$can_run" != "yes" ]; then
         gate_unrun "smoke test NOT RUN - this machine cannot execute $want_arch code. Reported as a failure on purpose: an unrun check is not a passed check."

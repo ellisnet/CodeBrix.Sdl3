@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Solution Items/">
+    <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path="AGENT-README.txt" />
     <File Path="EXTRAS-README.txt" />
@@ -14,6 +15,5 @@
   <Folder Name="/Tests/">
     <Project Path="tests/CodeBrix.Sdl3.Tests/CodeBrix.Sdl3.Tests.csproj" />
   </Folder>
-  <Project Path="src/CodeBrix.Sdl3.SourceGeneration/CodeBrix.Sdl3.SourceGeneration.csproj" />
   <Project Path="src/CodeBrix.Sdl3/CodeBrix.Sdl3.csproj" />
 </Solution>

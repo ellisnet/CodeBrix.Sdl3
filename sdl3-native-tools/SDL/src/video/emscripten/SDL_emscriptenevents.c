@@ -342,6 +342,21 @@ static EM_BOOL Emscripten_HandleWheel(int eventType, const EmscriptenWheelEvent 
         break;
     }
 
+    if (wheelEvent->mouse.ctrlKey && SDL_EventEnabled(SDL_EVENT_PINCH_UPDATE)) {
+        // Browsers emit "wheel" event with "ctrlKey" flag active when the user does a pinch gesture.
+
+        // makes touch and wheel zoom events match better
+        double scale = SDL_sqrt(deltaY > 0 ? deltaY : -deltaY); 
+        if (deltaY < 0) { scale *= -1.0; }
+        scale = SDL_pow(0.885, scale);
+
+        // We send all events as web target doesn't accumulate scale value like desktop targets.
+        SDL_SendPinch(SDL_EVENT_PINCH_BEGIN, 0, window_data->window, 0.0f, -1.0f, -1.0f, -1.0f, -1.0f);
+        SDL_SendPinch(SDL_EVENT_PINCH_UPDATE, 0, window_data->window, (float)scale, -1.0f, -1.0f, -1.0f, -1.0f);
+        SDL_SendPinch(SDL_EVENT_PINCH_END, 0, window_data->window, 0.0f, -1.0f, -1.0f, -1.0f, -1.0f);
+        return true;
+    }
+
     SDL_SendMouseWheel(0, window_data->window, SDL_DEFAULT_MOUSE_ID, deltaX, -deltaY, SDL_MOUSEWHEEL_NORMAL);
     return SDL_EventEnabled(SDL_EVENT_MOUSE_WHEEL);
 }
@@ -467,11 +482,10 @@ static EM_BOOL Emscripten_HandleKeyPress(int eventType, const EmscriptenKeyboard
     SDL_WindowData *window_data = (SDL_WindowData *)userData;
 
     if (SDL_TextInputActive(window_data->window)) {
-        char text[5];
-        char *end = SDL_UCS4ToUTF8(keyEvent->charCode, text);
-        *end = '\0';
-        SDL_SendKeyboardText(text);
-        return EM_TRUE;
+        if (SDL_utf8strlen(keyEvent->key) == 1) {
+            SDL_SendKeyboardText(keyEvent->key);
+            return EM_TRUE;
+        }
     }
     return EM_FALSE;
 }
@@ -490,6 +504,15 @@ static EM_BOOL Emscripten_HandleFullscreenChange(int eventType, const Emscripten
     }
 
     SDL_UpdateFullscreenMode(window_data->window, fullscreenChangeEvent->isFullscreen, false);
+
+    // if there was a fullscreen change request while we were still animating over to the new state, fire it now that we're officially idle again.
+    if (window_data->queued_fullscreen_request != -1) {  // -1==nothing pending.
+        const bool want_fullscreen = (window_data->queued_fullscreen_request != 0);
+        window_data->queued_fullscreen_request = -1;
+        if (want_fullscreen != fullscreenChangeEvent->isFullscreen) {  // if we aren't already there...
+            SDL_SetWindowFullscreen(window_data->window, want_fullscreen);
+        }
+    }
 
     return 0;
 }
@@ -605,8 +628,8 @@ static const char *Emscripten_HandleBeforeUnload(int eventType, const void *rese
 {
     /* This event will need to be handled synchronously, e.g. using
        SDL_AddEventWatch, as the page is being closed *now*. */
-    // No need to send a SDL_EVENT_QUIT, the app won't get control again.
-    SDL_SendAppEvent(SDL_EVENT_TERMINATING);
+    SDL_SendQuit();  // the app might see this if they installed an event watcher.
+    SDL_OnApplicationWillTerminate();  // calls SDL_AppQuit if appropriate, etc.
     return ""; // don't trigger confirmation dialog
 }
 

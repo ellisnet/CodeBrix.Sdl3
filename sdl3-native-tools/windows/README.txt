@@ -15,7 +15,8 @@ sdl3-native-tools/windows - building SDL3.dll for win-x64 and win-arm64
     WHAT SHIPS TODAY: the win-x64 and win-arm64 SDL3.dll in
     ../../native_libraries/<rid>/ were NOT built by these scripts. They are
     ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet package, which built them from
-    the same SDL commit (Jeremy's ruling, 2026-10-01); each has a
+    the previous SDL snapshot, a8591d9 - ../SDL is now 5b2815e (3.5.0.20261214),
+    so they are due for a rebuild (Jeremy's ruling, 2026-10-01); each has a
     SDL3.dll.provenance.txt beside it. These scripts exist so that both RIDs
     can be rebuilt from this repository alone. Run them when convenient; adopt
     a result only if its gate passes. <<<
@@ -141,7 +142,8 @@ The script copies ..\SDL to %TEMP%, applies any patches from ..\patches (none),
 and configures that copy with CMake's Visual Studio generator for the selected
 instance, -A x64 or -A ARM64, with the options in build-common.ps1
 (Get-SdlWindowsCmakeOptions): Release, SDL_SHARED=ON, SDL_STATIC=OFF, tests,
-test library and examples OFF, SDL_INSTALL=OFF, CMAKE_MSVC_RUNTIME_LIBRARY=
+test library and examples OFF, SDL_INSTALL=OFF, SDL_WEBGPU=OFF (no WebGPU /
+Dawn in SDL, ever - check 6), CMAKE_MSVC_RUNTIME_LIBRARY=
 MultiThreaded (the STATIC CRT, so no Visual C++ Redistributable is needed on a
 user's machine), SDL_REVISION pinned to the string in ../linux/pins.env (the
 scratch copy has no .git for SDL to describe), HAVE_GAMEINPUT_H=OFF (see
@@ -154,8 +156,8 @@ the gate on the collected file.
 ================================================================================
 HOW THIS COMPARES WITH THE SHIPPED (ppy) DLLs
 ================================================================================
-ppy/SDL3-CS 2026.722.0's CI built the shipped DLLs from the same SDL commit
-with (.github/workflows/build.yml + External/build.sh, for SDL):
+ppy/SDL3-CS 2026.722.0's CI built the shipped DLLs from SDL commit a8591d9
+(the previous snapshot; ../SDL is now 5b2815e) with (.github/workflows/build.yml + External/build.sh, for SDL):
 
     sed -i 's/#include <gameinput.h>/#_include <gameinput.h>/g' CMakeLists.txt
     cmake -B build -A <x64|ARM64> -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
@@ -166,8 +168,8 @@ These scripts reproduce that, and differ ONLY in:
   * GameInput is disabled by pre-seeding HAVE_GAMEINPUT_H=OFF instead of by a
     sed on the source - same result, vendored source untouched (GAMEINPUT);
   * the test library, tests and examples are not built (they are not shipped);
-  * SDL_REVISION is passed explicitly (ppy's came from git describe; both
-    give SDL-3.5.0-a8591d9);
+  * SDL_REVISION is passed explicitly from pins.env (ppy's came from git
+    describe, SDL-3.5.0-a8591d9 for their commit; ours is SDL-3.5.0-5b2815e);
   * /Z7 + /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB% produce a .pdb (THE .pdb).
 None of these changes the generated code. A rebuild will still not be
 byte-identical to ppy's file: link.exe stamps a timestamp, the debug directory
@@ -288,7 +290,11 @@ and must not be adopted.
      renderer, clears to a known colour, reads a pixel back, and quits.
 
   5. Revision - the smoke test's SDL_GetRevision() line must be
-     SDL-3.5.0-a8591d9 (pins.env SDL_REVISION_STRING).
+     SDL-3.5.0-5b2815e (pins.env SDL_REVISION_STRING).
+
+  6. No WebGPU - SDL's CMake summary (cmake-summary.txt) must report
+     SDL_WEBGPU OFF (Test-NoWebGpu). Added 2026-12-15, before the scripts' first
+     real run.
 
   THE PATH TRAP. The staged DLL is copied beside smoke-test.exe and passed by
   full path, so the exact file the package ships is what loads. dav1d's first
@@ -315,7 +321,7 @@ run on an ARM64 Windows machine before the binary is adopted.
        .\smoke-test.exe "$PWD\SDL3.dll" 3005000
 
      It must end with "SMOKE TEST PASSED" and print
-     "SDL_GetRevision  : SDL-3.5.0-a8591d9". Then record the result in
+     "SDL_GetRevision  : SDL-3.5.0-5b2815e". Then record the result in
      ..\BUILD-PROVENANCE.txt and replace the "Gate status" line in
      output\win-arm64\BUILD-INFO.txt.
 

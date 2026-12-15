@@ -30,7 +30,7 @@ pin() { python3 -c "import json,sys; print(json.load(open('$HERE/pins.json'))['j
 PLATFORM="$(pin android_platform)"
 RELEASE="$(pin javac_release)"
 JAR_NAME="$(pin name)"
-JAR_DATE="2026-07-19T00:00:00Z"   # SDL commit a8591d9's date; pins every entry timestamp
+JAR_DATE="2026-12-14T00:00:00Z"   # SDL commit 5b2815e's date; pins every entry timestamp
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 ANDROID_JAR="${1:-$SDK/platforms/$PLATFORM/android.jar}"
