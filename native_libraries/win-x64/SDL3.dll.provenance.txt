@@ -1,86 +1,106 @@
 SDL3.dll -- Windows x64 (win-x64)
 ================================================================================
-ADOPTED FROM the ppy.SDL3-CS 2026.722.0 NuGet package, not built here (yet).
+This binary was BUILT HERE, from the SDL source snapshot vendored in this
+repository, by:
 
-Jeremy's ruling (2026-10-01): for the first published version the Windows,
-macOS and Android binaries are adopted from ppy/SDL3-CS 2026.722.0, which built
-them from the SAME SDL commit this repository vendors; only the three Linux RIDs
-are built here. The scripts that rebuild this RID from sdl3-native-tools/SDL/
-are in this repository all the same, so it can be rebuilt without ppy.
+    sdl3-native-tools\windows\build-win-x64.ps1   (-> build-common.ps1)
 
-REBUILD: see sdl3-native-tools/windows/README.txt - scripts written 2026-10-01, UNRUN
+on an x64 Windows 11 machine with MSVC, through CMake's Visual Studio
+generator. Nothing was downloaded; the build reaches nothing outside this
+repository. It replaces the win-x64 SDL3.dll adopted from the ppy.SDL3-CS
+2026.722.0 NuGet package (SDL a8591d9) - see "Previous binary" below.
 
-Package           : ppy.SDL3-CS 2026.722.0 (nuget.org)
-Package URL       : https://www.nuget.org/api/v2/package/ppy.SDL3-CS/2026.722.0
-Package sha512    : zAA8c/eEO9uPds8P6CgrASjH6LZwynHGWb/URdrmONyWE5LjqQ/E7f7WriUqVasHLnY6PTeckM27yG6BZrojZA==
-                    (base64, as recorded by NuGet in the local cache's
-                    ppy.sdl3-cs.2026.722.0.nupkg.sha512, and re-computed from the
-                    cached .nupkg on 2026-10-01: identical)
-Package sha256    : 3ed618f843e5dec89c591d22261b40ca29de8cfbcaf79c6a609c0d74d8e6ca59
-Package size      : 30823672 bytes
-Path in the nupkg : runtimes/win-x64/native/SDL3.dll
-Taken from        : the LOCAL NuGet cache - nothing was downloaded for this
-                    step. The cache file, the ZIP entry read straight out of the
-                    .nupkg, and ppy's git tag 2026.722.0 (commit 7f836c9, "Update
-                    native binaries (#290)", native/win-x64/SDL3.dll) are all
-                    byte-identical (same sha256).
+SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
+                    CodeBrix name 3.5.0.20261214
+SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+                    SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
+Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
+Patches applied   : none
+SDL_GetRevision() : SDL-3.5.0-5b2815e
 
-Output SHA-256    : fcaf8f9c511712a0886218168ab07c6b9faa77bc1e286135e26584804dae981a
-Output size       : 3048960 bytes
+Built             : 2026-12-19 22:29:16 UTC
+Build duration    : 87s
+Build host        : x64 Windows 11 Pro 10.0.26300 (AMD64)
+Visual Studio     : Visual Studio Professional 2026 18.13.2 [18.13.12514.329]
+Compiler          : Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for x64
+                    (MSVC toolset 14.52.37025; linker 14.52)
+Windows SDK       : 10.0.26100.0
+cmake             : 4.3.1-msvc1 (the copy bundled with Visual Studio; the cmake
+                    first on PATH, 3.29.2, does not know Visual Studio 18 -
+                    build-common.ps1 selects the bundled one)
+Generator         : Visual Studio 18 2026 -A x64
+CMake options     : -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+                    -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF
+                    -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_WEBGPU=OFF
+                    -DSDL_REVISION=SDL-3.5.0-5b2815e
+                    -DCMAKE_C_FLAGS_RELEASE="/O2 /Ob2 /DNDEBUG /Z7"
+                    -DCMAKE_CXX_FLAGS_RELEASE="/O2 /Ob2 /DNDEBUG /Z7"
+                    -DCMAKE_SHARED_LINKER_FLAGS_RELEASE="/INCREMENTAL:NO /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:SDL3.pdb"
+CRT               : static (MultiThreaded) - no Visual C++ Redistributable needed
 
-SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release)
-SDL commit        : a8591d943b7079b17fdd018dc04ec9c71dc94ae4 ("Fix #15985", 2026-07-19)
-                    - ppy's External/SDL submodule at tag 2026.722.0, and the
-                    commit vendored in sdl3-native-tools/SDL/
-SDL_GetRevision() : SDL-3.5.0-a8591d9 (the string is in the binary)
-
-ppy CI (.github/workflows/build.yml, matrix entry "win-x64", runs-on windows-latest):
-                    BUILD_TYPE=Release, flags: -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
-                    External/build.sh then runs, for SDL:
-                      sed -i 's/#include <gameinput.h>/#_include <gameinput.h>/g' CMakeLists.txt
-                      cmake -B build -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF
-                      cmake --build build/ --config Release --verbose
-                    (default Visual Studio generator; no -DSDL_TESTS etc.)
+Backends enabled (SDL's CMake summary):
+                    Video drivers: dummy offscreen windows
+                    Render drivers: d3d d3d11 d3d12 gpu ogl ogl_es2 vulkan
+                    GPU drivers: d3d12 openxr vulkan
+                    Audio drivers: disk dsound dummy wasapi
+                    Joystick drivers: dinput gameinput hidapi virtual xinput
+                    Camera drivers: dummy mediafoundation
+Drivers reported at run time by the smoke test:
+                    video drivers    : windows offscreen dummy
+                    audio drivers    : wasapi directsound disk dummy
+                    render drivers   : direct3d11 direct3d12 direct3d opengl opengles2 vulkan gpu software
+GameInput         : COMPILED IN (Jeremy, 2026-12-19: gamepad support is built
+                    in on every platform). At this SDL commit SDL compiles its
+                    vendored copy of Microsoft's GameInput loader (MIT -
+                    THIRD-PARTY-NOTICES.txt notice 5c) into every Windows build.
+                    It is not an import: SDL loads GameInput.dll /
+                    GameInputRedist.dll from System32 at run time, only when the
+                    joystick subsystem is initialized. Checked 2026-12-19:
+                    SDL_Init(JOYSTICK | GAMEPAD) succeeds and SDL_Quit is clean.
 
 Architecture      : PE32+ DLL, machine 0x8664 (IMAGE_FILE_MACHINE_AMD64) - x64
-Linker version    : 14.51 (PE optional header) - the MSVC 14.51 toolset
-OS / subsystem    : 6.0 / Windows GUI 6.0; DllCharacteristics 0x0160
+OS / subsystem    : 6.00 / 6.00; DllCharacteristics 0x0160
                     (HIGH_ENTROPY_VA, DYNAMIC_BASE, NX_COMPAT)
-Imports (DLLs)    : ADVAPI32.dll GDI32.dll HID.DLL IMM32.dll KERNEL32.dll OLEAUT32.dll
-                    SETUPAPI.dll SHELL32.dll USER32.dll VERSION.dll WINMM.dll ole32.dll
-                    - operating-system DLLs only. NO vcruntime140.dll, msvcp140.dll,
-                    ucrtbase.dll or api-ms-win-crt-*: the C runtime is linked
-                    statically (MultiThreaded), so no Visual C++ Redistributable
-                    is needed on the user's machine. No delay-load imports.
-Exports           : 1303 named exports (1302 SDL_* + JNI_OnLoad) - EXACTLY the
-                    1303 names in SDL/src/dynapi/SDL_dynapi.sym, none missing,
-                    none extra; SDL_Init and SDL_GetVersion present
-Debug info        : no CodeView/PDB record; ppy published no .pdb
+Imports (DLLs)    : KERNEL32.dll USER32.dll GDI32.dll WINMM.dll IMM32.dll ole32.dll
+                    OLEAUT32.dll VERSION.dll ADVAPI32.dll SETUPAPI.dll SHELL32.dll HID.DLL
+                    - operating-system DLLs only (the same twelve as the ppy
+                    DLL); nothing from the Visual C++ runtime. No delay-load
+                    imports.
+Exports           : 1337 named exports - EXACTLY the 1337 names in
+                    SDL/src/dynapi/SDL_dynapi.sym, none missing, none extra
+Debug record      : CodeView RSDS {AE25F59A-CE89-4FD0-AC46-0D88073187B5}, age 1,
+                    file name "SDL3.pdb"
 Authenticode      : not signed (no security directory)
-GameInput         : NOT compiled in - no gameinput.dll / gameinputredist.dll /
-                    GameInputCreate strings, and no SDL_JOYSTICK_GAMEINPUT hint
-                    name (the backend's own hint). ppy's build.sh disables
-                    SDL's <gameinput.h> detection on Windows with a sed; see
-                    sdl3-native-tools/windows/README.txt, GAMEINPUT. XInput,
-                    Windows.Gaming.Input, RawInput and HIDAPI joystick paths
-                    are present.
 
-Verified on Linux : python3 standard-library PE parser (pefile is not installed)
-                    for machine type, imports, exports, debug and security
-                    directories; GNU objdump -p cross-check (x64 only - binutils
-                    here does not read ARM64 PE); `file`; strings
+Output SHA-256    : b9f9c22a372371674c8fc54d9219bb88c48342ed21b79efa4c48450706bb4f66
+Output size       : 3117568 bytes
+PDB SHA-256       : da9d34d8394d392e2c8e47eafe40ec2e42c32fcaec1232389c64959a4e7c020b
+PDB size          : 15740928 bytes
+                    (stored in sdl3-native-tools/unstripped/win-x64/SDL3.pdb;
+                    not shipped)
 
-Not verified      : this file has NOT been executed on Windows
-                    by this repository - the smoke test (sdl3-native-tools/
-                    smoke-test.c) runs as part of the rebuild scripts' gate,
-                    which have not run yet.
+Gate              : PE machine type (header and dumpbin), exact export list,
+                    required exports, operating-system-only imports (no VC
+                    runtime), LoadLibrary smoke test of this exact file
+                    (SDL_GetVersion == 3005000, dummy-driver Init, window +
+                    renderer, draw and read-back, Quit), SDL_GetRevision,
+                    SDL_WEBGPU OFF, debug record names SDL3.pdb - ALL PASSED
+                    (Gate status: COMPLETE). Ran on the build machine.
+Managed tests     : tests/CodeBrix.Sdl3.Tests, 65 of 65 passed against this
+                    DLL on the build machine (2026-12-19)
 
-Licences          : the BINARY is SDL, zlib licence, Copyright (C) 1997-2026 Sam
-                    Lantinga - LICENSE-SDL3.txt beside this file is SDL's
-                    LICENSE.txt, verbatim. ppy's PACKAGING (the ppy.SDL3-CS
-                    NuGet package and its C# bindings) is MIT, Copyright (c) 2024
-                    ppy Pty Ltd (SDL3-CS/LICENCE);
-                    no ppy-authored code is in this binary. See
-                    THIRD-PARTY-NOTICES.txt in the repository root.
+Previous binary   : ADOPTED from ppy.SDL3-CS 2026.722.0
+                    (runtimes/win-x64/native/SDL3.dll), built by ppy's CI from
+                    SDL a8591d9 with GameInput disabled by a sed, MSVC 14.51:
+                    sha256 fcaf8f9c511712a0886218168ab07c6b9faa77bc1e286135e26584804dae981a,
+                    3048960 bytes, 1303 exports, no .pdb. Its full record is in
+                    git history and in sdl3-native-tools/BUILD-PROVENANCE.txt.
 
-Vendored on       : 2026-10-01
+Vendored on       : 2026-12-19
+
+LICENSE-SDL3.txt beside this file is SDL's LICENSE.txt, verbatim. SDL is
+licensed under the zlib license, Copyright (C) 1997-2026 Sam Lantinga. The
+binary also contains HIDAPI, yuv2rgb and Microsoft's GameInput loader, which
+SDL carries in its own source tree. See THIRD-PARTY-NOTICES.txt in the
+repository root (notices 2 and 5).
+================================================================================

@@ -7,7 +7,10 @@ machine-generated from the SDL3 C headers, and the package redistributes the
 SDL3 native libraries and a Java bridge built from SDL's own sources (notice 2).
 A small attribute file comes from JetBrains Annotations (notice 3). One public
 C header from libdecor is vendored for building the Linux natives and is never
-shipped (notice 4).
+shipped (notice 4). The SDL3 native libraries themselves contain a few
+components that SDL carries in its own source tree under their own licenses:
+HIDAPI, yuv2rgb and, in the Windows natives, Microsoft's GameInput loader
+(notice 5).
 
 The notices below record that incorporated material and reproduce each license
 as required.
@@ -177,10 +180,10 @@ repository.
                CodeBrix name 3.5.0.20261214), vendored unmodified in
                sdl3-native-tools/SDL. The previous snapshot was commit
                a8591d943b7079b17fdd018dc04ec9c71dc94ae4 (2026-07-19). The
-               bindings and the Linux and Android natives are now made from
-               the new snapshot; the Windows and macOS natives are rebuilt
-               from it separately - per-binary provenance names the commit
-               of each
+               bindings and the Linux, Android and Windows natives are now
+               made from the new snapshot; the macOS natives are rebuilt from
+               it separately - per-binary provenance names the commit of
+               each
    License:    zlib
 
    Applies to: CodeBrix.Sdl3
@@ -215,7 +218,23 @@ repository.
 
    The complete, unmodified SDL source snapshot the binaries and the jar are
    built from is vendored in sdl3-native-tools/SDL (with UPSTREAM.txt); that
-   folder is not part of the package.
+   folder is not part of the package. SDL's source tree includes a few
+   components under their own (BSD and MIT) licenses that are compiled into
+   the native binaries; they are listed, with their license texts, in
+   notice 5.
+
+   Current provenance of the nine binaries (the per-binary .provenance.txt
+   files are authoritative):
+     linux-x64, linux-arm64, linux-riscv64, android-x64, android-arm64, and
+     the Java bridge: built in this repository from the 5b2815e snapshot.
+     win-x64, win-arm64: built in this repository from the 5b2815e snapshot
+     on 2026-12-19 (sdl3-native-tools/windows; MSVC, static CRT). win-x64
+     passed its full verification gate; win-arm64 was cross-built on an x64
+     machine and its run-time check on ARM64 hardware is still to be done.
+     osx-x64, osx-arm64: still ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet
+     package (notice 1), which built them from SDL commit a8591d9 with SDL's
+     own CMake build. They are to be replaced by builds from the 5b2815e
+     snapshot made with the scripts in sdl3-native-tools/macos.
 
    Note on the zlib license's third condition, which requires that altered
    source versions be plainly marked: the binaries and the jar are built from
@@ -338,6 +357,144 @@ repository.
    BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
    ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
    CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+   -------------------------------------------------------------------------
+
+================================================================================
+
+5. Components inside the SDL3 source tree (compiled into the natives)
+   -------------------------------------------------------------------------
+   Applies to: the SDL3 native libraries (notice 2b), as noted per component
+
+   SDL carries these in its own repository, so they are part of the
+   unmodified snapshot vendored in sdl3-native-tools/SDL (commit
+   5b2815e50c4f1f44875cf2eb40d421ca5fe41eef) and are compiled into the
+   native binaries together with SDL's own code. None of them is a separate
+   file in the package and none adds a dependency. Their license texts are
+   reproduced here because the binaries redistribute them.
+
+   5a. HIDAPI
+       Project:    HIDAPI
+       Author:     Alan Ott, Signal 11 Software, and contributors
+       Source:     https://github.com/libusb/hidapi, as carried by SDL in
+                   sdl3-native-tools/SDL/src/hidapi (license files there)
+       License:    HIDAPI may be used under the user's choice of the GNU GPL
+                   v3, a BSD-style license, or the original HIDAPI license
+                   (src/hidapi/LICENSE.txt). CodeBrix.Sdl3 uses and
+                   redistributes it under the BSD-style license, reproduced
+                   below.
+       Applies to: all nine native libraries (SDL's "hidapi" joystick
+                   driver: low-level USB/Bluetooth game-controller support)
+
+   -------------------------------------------------------------------------
+   Copyright (c) 2010, Alan Ott, Signal 11 Software
+   All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are met:
+
+       * Redistributions of source code must retain the above copyright notice,
+         this list of conditions and the following disclaimer.
+       * Redistributions in binary form must reproduce the above copyright
+         notice, this list of conditions and the following disclaimer in the
+         documentation and/or other materials provided with the distribution.
+       * Neither the name of Signal 11 Software nor the names of its
+         contributors may be used to endorse or promote products derived from
+         this software without specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+   AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+   ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+   LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+   CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+   SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+   INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+   CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+   ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+   POSSIBILITY OF SUCH DAMAGE.
+   -------------------------------------------------------------------------
+
+   5b. yuv2rgb
+       Project:    yuv2rgb
+       Author:     Adrien Descamps
+       Source:     https://github.com/descampsa/yuv2rgb, as carried by SDL in
+                   sdl3-native-tools/SDL/src/video/yuv2rgb (LICENSE there)
+       License:    BSD-3-Clause, reproduced below
+       Applies to: all nine native libraries (SDL's YUV-to-RGB conversion)
+
+   -------------------------------------------------------------------------
+   Copyright (c) 2016, Adrien Descamps
+   All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are met:
+
+   * Redistributions of source code must retain the above copyright notice, this
+     list of conditions and the following disclaimer.
+
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+
+   * Neither the name of yuv2rgb nor the names of its
+     contributors may be used to endorse or promote products derived from
+     this software without specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+   AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+   DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+   FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+   DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+   SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+   CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+   OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+   -------------------------------------------------------------------------
+
+   5c. Microsoft GameInput (redistributable loader and API header)
+       Project:    GameInput
+       Author:     Microsoft Corporation
+       Source:     sdl3-native-tools/SDL/src/core/windows/gameinput/
+                   gameinput.cpp and gameinput.h (GAMEINPUT_API_VERSION 4),
+                   as carried by SDL with its "SDL modifications" blocks
+                   marked in the files
+       License:    MIT, reproduced below
+       Applies to: the win-x64 and win-arm64 native libraries (built from the
+                   5b2815e snapshot; SDL compiles the loader into every
+                   Windows build unconditionally at this commit). The
+                   ppy-built Windows DLLs shipped before 2026-12-19 did not
+                   contain it.
+
+       What it does: when an application initializes SDL's joystick or
+       gamepad subsystem, SDL uses it to load GameInput.dll (part of Windows
+       11) or GameInputRedist.dll from the system directory at run time. No
+       GameInput file is shipped in the package and SDL3.dll does not import
+       one: where GameInput is not installed, SDL falls back to its XInput,
+       DirectInput and HIDAPI drivers.
+
+   -------------------------------------------------------------------------
+   Copyright (c) Microsoft Corporation.
+
+   This file is licensed under the MIT License.
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
    -------------------------------------------------------------------------
 

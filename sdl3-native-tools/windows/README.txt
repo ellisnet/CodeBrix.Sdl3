@@ -2,24 +2,29 @@
 sdl3-native-tools/windows - building SDL3.dll for win-x64 and win-arm64
 ================================================================================
 
->>> STATUS: NEVER YET RUN. These scripts were written on Linux on 2026-10-01,
-    modelled on CodeBrix.Ollama's llama-native-tools/windows/ and
-    CodeBrix.VideoPlayback.Dav1d's dav1d-native-tools/windows/ (both of which
-    have run for real on Windows 11 with Visual Studio 2026, and whose
-    first-run fixes are carried over here), and on the recipe ppy/SDL3-CS used
-    for the DLLs that are shipped today. Expect to fix something on the first
-    real run - dav1d's Windows scripts needed four fixes, llama's five. Fix it
-    IN THE SCRIPT and commit that; then rewrite this status block and the
-    win-* sections of ../BUILD-PROVENANCE.txt with what the run established.
+>>> STATUS (2026-12-19): RUN FOR REAL, AND ADOPTED.
+    Both scripts ran on an x64 Windows 11 machine (Visual Studio Professional
+    2026 18.13.2, MSVC 19.52.37032, Windows SDK 10.0.26100.0, the VS-bundled
+    cmake 4.3.1-msvc1):
 
-    WHAT SHIPS TODAY: the win-x64 and win-arm64 SDL3.dll in
-    ../../native_libraries/<rid>/ were NOT built by these scripts. They are
-    ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet package, which built them from
-    the previous SDL snapshot, a8591d9 - ../SDL is now 5b2815e (3.5.0.20261214),
-    so they are due for a rebuild (Jeremy's ruling, 2026-10-01); each has a
-    SDL3.dll.provenance.txt beside it. These scripts exist so that both RIDs
-    can be rebuilt from this repository alone. Run them when convenient; adopt
-    a result only if its gate passes. <<<
+      win-x64     build-win-x64.ps1 - Gate status COMPLETE (every check,
+                  including the LoadLibrary smoke test, passed). 87s.
+      win-arm64   build-win-arm64.ps1 -Route CrossFromX64 - static checks
+                  passed; Gate status INCOMPLETE because the smoke test cannot
+                  run on an x64 host. 123s.
+
+    Both DLLs (and their .pdb files, in ..\unstripped\<rid>\) were adopted
+    into ../../native_libraries/ on 2026-12-19, replacing the DLLs adopted
+    from ppy.SDL3-CS 2026.722.0 (SDL a8591d9). win-arm64 was adopted ahead of
+    its smoke test, on Jeremy's instruction: FINISH IT on the ARM64 machine
+    (Surface Pro X) - see FINISHING A CROSS-BUILT win-arm64 - and record the
+    result in ..\BUILD-PROVENANCE.txt and
+    ../../native_libraries/win-arm64/SDL3.dll.provenance.txt.
+
+    The first run needed three fixes, all in build-common.ps1 (see FIRST-RUN
+    FIXES at the end): an old cmake first on PATH, a mangled .pdb name in the
+    DLL, and a GameInput option that SDL no longer reads. -Route Native (on
+    ARM64 hardware) has not run yet. <<<
 
 WHAT THIS IS
 --------------------------------------------------------------------------------
@@ -69,15 +74,22 @@ PREREQUISITES
 
      Verify: cmake --version. SDL itself needs cmake >= 3.16; Visual Studio
      2026 (major version 18) needs a cmake that lists "Visual Studio 18 2026"
-     in `cmake --help` [ASSUMED: 4.2 or newer - the script asks cmake rather
-     than trusting this number, and stops with the list it found if there is
-     no match]. The Linux build pins cmake 4.4.3 (../linux/pins.env); using
+     in `cmake --help` (4.3.1 does; the script asks cmake rather than
+     trusting a version number, and stops with the list it found if neither
+     cmake has a match). The Linux build pins cmake 4.4.3 (../linux/pins.env); using
      the same version here is sensible but not required - BUILD-INFO.txt
      records what was used.
 
      Visual Studio's own "C++ CMake tools for Windows" component also bundles
-     a cmake. Whichever is first on PATH after vcvarsall is used, and the
-     script prints its path and version.
+     a cmake (4.3.1-msvc1 in Visual Studio 2026 18.13 - the one the
+     2026-12-19 builds used). The script uses the cmake first on PATH if it
+     knows the selected Visual Studio's generator; if it does not, and the
+     selected instance bundles one that does, the script puts the bundled one
+     first on PATH for its own process and says so. It prints the path and
+     version it ends up with. (On the build machine an old cmake 3.29.2 from
+     Strawberry Perl, C:\Strawberry\c\bin, came first on PATH - a common
+     trap, since vcvarsall does not put Visual Studio's own cmake ahead of
+     it.)
 
   3. PowerShell 5.1 (in the box) or PowerShell 7+.
 
@@ -109,8 +121,8 @@ USAGE
   because the smoke test cannot run on an x64 host. Read the summary the
   script prints at the end rather than the exit code alone.
 
-  Timings: unknown until the first run (SDL is a 1,300-function C library with
-  no assembly; expect a minute or two cold).
+  Timings (2026-12-19, x64 machine): win-x64 about 1.5-3 minutes, the
+  win-arm64 cross build about 1-2 minutes, cold.
 
   Output, git-ignored:
     ..\output\<rid>\SDL3.dll            the file the package ships
@@ -119,7 +131,8 @@ USAGE
                                         goes to ..\unstripped\<rid>\
     ..\output\<rid>\LICENSE-SDL3.txt    SDL's LICENSE.txt (zlib), verbatim
     ..\output\<rid>\BUILD-INFO.txt      toolchain, options, enabled backends,
-                                        size, sha256, smoke-test output
+                                        size, sha256, smoke-test output,
+                                        "Gate status" 
     ..\output\<rid>\cmake-summary.txt   SDL's own end-of-configure summary
     ..\output\<rid>\SHA256SUMS.txt      the DLL's, the .pdb's and the
                                         licence's hashes (LF endings, so
@@ -146,15 +159,16 @@ test library and examples OFF, SDL_INSTALL=OFF, SDL_WEBGPU=OFF (no WebGPU /
 Dawn in SDL, ever - check 6), CMAKE_MSVC_RUNTIME_LIBRARY=
 MultiThreaded (the STATIC CRT, so no Visual C++ Redistributable is needed on a
 user's machine), SDL_REVISION pinned to the string in ../linux/pins.env (the
-scratch copy has no .git for SDL to describe), HAVE_GAMEINPUT_H=OFF (see
-GAMEINPUT), and debug information for a .pdb (see THE .pdb). It builds the
+scratch copy has no .git for SDL to describe), and debug information for a
+.pdb (see THE .pdb). GameInput is compiled in, as SDL now always does on
+Windows (see GAMEINPUT). It builds the
 Release configuration, compiles ..\smoke-test.c with cl for the same target,
 collects SDL3.dll, SDL3.pdb and the licence into ..\output\<rid>\, and runs
 the gate on the collected file.
 
 
 ================================================================================
-HOW THIS COMPARES WITH THE SHIPPED (ppy) DLLs
+HOW THIS COMPARES WITH THE ppy DLLs (SHIPPED UNTIL 2026-12-19)
 ================================================================================
 ppy/SDL3-CS 2026.722.0's CI built the shipped DLLs from SDL commit a8591d9
 (the previous snapshot; ../SDL is now 5b2815e) with (.github/workflows/build.yml + External/build.sh, for SDL):
@@ -165,54 +179,84 @@ ppy/SDL3-CS 2026.722.0's CI built the shipped DLLs from SDL commit a8591d9
     cmake --build build/ --config Release
 
 These scripts reproduce that, and differ ONLY in:
-  * GameInput is disabled by pre-seeding HAVE_GAMEINPUT_H=OFF instead of by a
-    sed on the source - same result, vendored source untouched (GAMEINPUT);
+  * no sed: at 5b2815e it would no longer disable GameInput, and GameInput is
+    wanted anyway, so the DLLs CONTAIN a GameInput backend the ppy DLLs did
+    not have (GAMEINPUT);
   * the test library, tests and examples are not built (they are not shipped);
   * SDL_REVISION is passed explicitly from pins.env (ppy's came from git
     describe, SDL-3.5.0-a8591d9 for their commit; ours is SDL-3.5.0-5b2815e);
-  * /Z7 + /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB% produce a .pdb (THE .pdb).
-None of these changes the generated code. A rebuild will still not be
+  * /Z7 + /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:SDL3.pdb produce a .pdb (THE .pdb).
+Apart from GameInput, none of these changes the generated code. A rebuild will
+still not be
 byte-identical to ppy's file: link.exe stamps a timestamp, the debug directory
 gains a CodeView record, and the toolset version will differ. Compare the
 BUILD-INFO.txt facts (exports, dependents, enabled backends) instead.
 
-What the shipped DLLs look like (read from their PE headers on 2026-10-01; the
-gate checks a rebuild against the same facts):
-  - machine 0x8664 (x64) / 0xAA64 (ARM64); linker 14.51
-  - exactly the 1303 names in ..\SDL\src\dynapi\SDL_dynapi.sym exported
-    (1302 SDL_* + JNI_OnLoad)
+What the ppy DLLs looked like (SDL a8591d9, read from their PE headers on
+2026-10-01) and what the 2026-12-19 builds look like (SDL 5b2815e):
+  - machine 0x8664 (x64) / 0xAA64 (ARM64); linker 14.51 -> 14.52
+  - exactly the names in ..\SDL\src\dynapi\SDL_dynapi.sym exported:
+    1303 at a8591d9 -> 1337 at 5b2815e
   - imports ADVAPI32 GDI32 HID IMM32 KERNEL32 OLEAUT32 SETUPAPI SHELL32 USER32
-    VERSION WINMM ole32 - and nothing from the Visual C++ runtime
-  - no GameInput backend
+    VERSION WINMM ole32 - and nothing from the Visual C++ runtime (unchanged)
+  - GameInput backend: none -> compiled in (loaded at run time, not imported)
+  - debug information: none -> a CodeView record naming SDL3.pdb
+  - size: x64 3,048,960 -> 3,117,568 bytes; ARM64 2,904,064 -> 2,915,840
 
 
 ================================================================================
 GAMEINPUT
 ================================================================================
-SDL's CMakeLists.txt (lines ~2356-2390 at this commit) enables a GameInput
-joystick backend when the Windows SDK has <gameinput.h>, and links
-gameinput.lib if it finds one. ppy's build script turns that detection off on
-Windows with a sed that breaks the check's #include; ppy added it on
-2025-01-02 with the note "SDL does not build on Github Actions with GameInput".
+DECISION (Jeremy, 2026-12-19): GameInput IS INCLUDED in the Windows DLLs.
+Gamepad support is built into the SDL natives on every platform (Linux:
+hidapi + evdev; Android: android + hidapi; macOS: SDL's macOS drivers +
+hidapi), so Windows has it too, and it costs applications that do not use
+gamepads nothing (below).
 
-Is it still needed at this SDL commit? Probably not [INFERRED, not tested -
-there is no Windows SDK on the machine these scripts were written on]: SDL's
-GameInput code is now version-aware (SDL_gameinput.h maps
-GAMEINPUT_API_VERSION > 0 onto the GameInput::v<N> namespace) and loads
-gameinputredist.dll / gameinput.dll at run time. What IS certain: the shipped
-ppy DLLs contain no GameInput backend (no gameinput.dll, gameinputredist.dll or
-GameInputCreate strings, no SDL_JOYSTICK_GAMEINPUT hint name).
+WHAT SDL DOES AT 5b2815e. SDL's CMakeLists.txt (around line 2521) sets
+HAVE_GAMEINPUT_H to 1 on every Windows build and compiles its own vendored
+copy of Microsoft's GameInput loader and API header
+(..\SDL\src\core\windows\gameinput\gameinput.cpp / gameinput.h,
+GAMEINPUT_API_VERSION 4, MIT licence - THIRD-PARTY-NOTICES.txt notice 5c). It
+no longer looks for <gameinput.h> in the Windows SDK, so:
+  * ppy's sed (which broke that #include check) would no longer do anything;
+  * the -DHAVE_GAMEINPUT_H=OFF pre-seed that the first version of these
+    scripts passed did nothing either (a plain set() shadows the cache
+    entry) - it and the -GameInput switch were REMOVED on 2026-12-19;
+  * there is nothing to link: no gameinput.lib, no new import.
+Turning GameInput off now would need a patch to SDL's CMakeLists.txt (in
+..\patches\), and it is wanted, so there is none.
 
-So the default build matches the shipped DLLs WITHOUT patching anything: it
-passes -DHAVE_GAMEINPUT_H=OFF, which pre-seeds the result of SDL's own check
-(CMake never runs a check whose result variable is already defined), and
-..\patches\ stays empty. No sed runs at build time, ever.
+WHAT IT COSTS AN APPLICATION THAT DOES NOT USE GAMEPADS. Nothing at run time:
+  * SDL3.dll does not import GameInput (the dependents check shows the same
+    twelve OS DLLs as before), so it loads on any Windows, GameInput or not.
+  * GameInput is only touched when the application initializes the joystick
+    subsystem (SDL_INIT_JOYSTICK, or SDL_INIT_GAMEPAD which implies it). Then
+    SDL's GameInputCreate() loads GameInput.dll / GameInputRedist.dll from
+    System32 only (LoadLibraryExW with LOAD_LIBRARY_SEARCH_SYSTEM32). If
+    neither is present, the GameInput driver simply fails and SDL uses
+    XInput, DirectInput and HIDAPI as before.
+  * The video subsystem's own GameInput use (keyboard/mouse) is behind
+    SDL_HINT_WINDOWS_GAMEINPUT, default off.
+  * About 68 KB more DLL (x64).
 
-To try GameInput, pass -GameInput: SDL then detects <gameinput.h> itself. If
-it also finds gameinput.lib it LINKS it, and the dependents check will fail on
-the new import - that is the gate doing its job. Decide deliberately (and
-record it in ..\BUILD-PROVENANCE.txt) before shipping a DLL built that way.
+HINTS (set before SDL_Init):
+  SDL_HINT_JOYSTICK_GAMEINPUT      controllers via GameInput. SDL's header says
+                                   the default is "0" outside GDK, but with
+                                   GAMEINPUT_API_VERSION >= 4 (this build) the
+                                   code's default is "1".
+  SDL_HINT_JOYSTICK_GAMEINPUT_RAW  raw GIP devices (e.g. Xbox One guitars) via
+                                   GameInput; default "1".
+  Both must be "0" for SDL not to load GameInput at all when the joystick
+  subsystem starts - checked 2026-12-19: with only the first set to "0",
+  GameInputRedist.dll is still loaded.
 
+CHECKED 2026-12-19 (x64 machine, the adopted win-x64 DLL): a small
+LoadLibrary program ran SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD),
+listed joysticks and ran SDL_Quit cleanly; GameInputRedist.dll was loaded.
+The gate's smoke test does not start the joystick subsystem, so it does NOT
+exercise GameInput - worth doing by hand on the ARM64 machine as well (a
+controller plugged in is a bonus).
 
 ================================================================================
 THE .pdb
@@ -228,10 +272,16 @@ unstripped twin:
   /DEBUG makes link.exe write SDL3.pdb. It also switches /OPT:REF and
       /OPT:ICF OFF by default, so both are passed explicitly to keep the code
       identical to a build without /DEBUG;
-  /PDBALTPATH:%_PDB% records only "SDL3.pdb" in the DLL, not this machine's
-      %TEMP% path.
+  /PDBALTPATH:SDL3.pdb records only "SDL3.pdb" in the DLL, not this
+      machine's %TEMP% path. THE NAME IS LITERAL ON PURPOSE: the usual
+      /PDBALTPATH:%_PDB% does not survive CMake's Visual Studio generator,
+      which escapes each % for the .vcxproj (it arrived at link.exe as
+      %%%%_PDB%%%%), and the first real run produced a DLL whose debug record
+      named "%%%SDL3.pdb%%%" - a debugger or symbol server would never have
+      found the .pdb. The gate now checks the name (check 7).
 
-The .pdb is NOT shipped. On adoption it goes to ..\unstripped\<rid>\SDL3.pdb.
+The .pdb is NOT shipped. On adoption it goes to ..\unstripped\<rid>\SDL3.pdb
+(both are there, from the 2026-12-19 builds).
 A debugger matches it to the DLL by the GUID+age in the DLL's CodeView record
 (`dumpbin /headers SDL3.dll` shows it under "Debug Directories").
 
@@ -267,7 +317,7 @@ and must not be adopted.
      0xAA64), and cross-checked with dumpbin /headers.
 
   2. Exports - dumpbin /exports must list EXACTLY the names in
-     ..\SDL\src\dynapi\SDL_dynapi.sym (1303 at this commit), none missing,
+     ..\SDL\src\dynapi\SDL_dynapi.sym (1337 at this commit), none missing,
      none extra. The list is read at gate time from the vendored source, so it
      cannot drift. The REQUIRED_SYMBOLS sample in ../linux/pins.env (SDL_Init,
      SDL_GetVersion, ...) is checked as well. (With the .pdb beside the DLL,
@@ -275,7 +325,7 @@ and must not be adopted.
      RVA, and parsing zero names is itself a failure - llama's first run.)
 
   3. Dependents - dumpbin /dependents may list only the twelve operating-
-     system DLLs the shipped ppy DLLs import (build-common.ps1,
+     system DLLs the ppy DLLs imported (the 2026-12-19 builds import the same) (build-common.ps1,
      $AllowedDependents). NOTHING from the Visual C++ runtime:
      VCRUNTIME140.dll, MSVCP140.dll, ucrtbase.dll or any api-ms-win-crt-*.dll
      there means the static CRT did not take, and every user would need a
@@ -296,6 +346,10 @@ and must not be adopted.
      SDL_WEBGPU OFF (Test-NoWebGpu). Added 2026-12-15, before the scripts' first
      real run.
 
+  7. Debug record - dumpbin /headers must show a CodeView (RSDS) record whose
+     file name is exactly SDL3.pdb (Test-PdbReference). Added 2026-12-19
+     after the first run's mangled name (THE .pdb).
+
   THE PATH TRAP. The staged DLL is copied beside smoke-test.exe and passed by
   full path, so the exact file the package ships is what loads. dav1d's first
   Windows run loaded GStreamer's dav1d.dll from PATH instead of the one under
@@ -304,7 +358,8 @@ and must not be adopted.
 
   There is no glibc-floor equivalent on Windows: the static CRT removes the
   redistributable question, which check 3 covers. The DLLs' OS version fields
-  (6.0 for x64, 6.2 for ARM64 in the shipped files) are recorded, not gated.
+  (6.00 for x64, 6.02 for ARM64 - unchanged from ppy's) are recorded, not
+  gated.
 
 
 ================================================================================
@@ -322,15 +377,30 @@ run on an ARM64 Windows machine before the binary is adopted.
 
      It must end with "SMOKE TEST PASSED" and print
      "SDL_GetRevision  : SDL-3.5.0-5b2815e". Then record the result in
-     ..\BUILD-PROVENANCE.txt and replace the "Gate status" line in
-     output\win-arm64\BUILD-INFO.txt.
+     ..\BUILD-PROVENANCE.txt (the win-arm64 entry's "Gate" line) and in
+     ..\..\native_libraries\win-arm64\SDL3.dll.provenance.txt (its
+     ">>> SMOKE TEST STILL TO RUN" block and "Gate" line).
+
+     The win-arm64-gate.zip that matches the ADOPTED DLL is the one from the
+     2026-12-19 22:30 UTC build (SDL3.dll sha256 9db3a927...e9581). Check
+     the DLL's hash before running; if output\ was cleaned or rebuilt since,
+     run the gate against the adopted file instead - copy
+     ..\..\native_libraries\win-arm64\SDL3.dll beside a smoke-test.exe from
+     any CrossFromX64 run (the smoke test does not depend on the DLL build).
+
+     Also worth a minute while on the ARM64 machine: run the managed test
+     suite there (dotnet test --solution CodeBrix.Sdl3.slnx from the
+     repository root, .NET 10 SDK for ARM64), and initialize the joystick
+     subsystem once (GAMEINPUT, CHECKED) - neither is part of the gate.
 
   B. REBUILD NATIVELY (the stronger check)
 
        .\build-win-arm64.ps1
 
      This runs the whole gate end to end and exits 0 if everything passes. If
-     it passes, prefer the natively built binary.
+     it passes, prefer the natively built binary - adopting it means a new
+     DLL, .pdb and provenance (ADOPTING A BUILT BINARY). It needs the
+     ARM64-HOSTED MSVC tools on that machine (TROUBLESHOOTING).
 
 
 ================================================================================
@@ -363,8 +433,27 @@ dumpbin /dependents lists VCRUNTIME140.dll or api-ms-win-crt-*.dll
     re-run (the script always does).
 
 The dependents check fails on GameInput.dll (or another DLL)
-    See GAMEINPUT. Without -GameInput this should not happen; if it does,
-    SDL's detection changed - look at cmake-summary.txt and configure.log.
+    SDL normally loads GameInput at run time (GAMEINPUT); an import means a
+    new SDL snapshot changed how it builds it - look at cmake-summary.txt,
+    configure.log and SDL's CMakeLists.txt before allowing it.
+
+"This cmake offers no generator for Visual Studio major version NN" although
+Visual Studio bundles a new enough cmake
+    The selected instance lacks the "C++ CMake tools for Windows" component,
+    so there is no bundled cmake to fall back to. Install it, or a newer
+    cmake (winget install Kitware.CMake) ahead of the old one on PATH.
+
+The debug-record check fails ("expected 'SDL3.pdb'")
+    Something changed /PDBALTPATH, or how CMake passes linker flags. See
+    THE .pdb. Do not adopt the DLL: a debugger would not find its .pdb.
+
+MSBuild warning MSB8029 ("Intermediate directory or Output directory cannot
+reside under the Temporary directory") and the CMake warning "Manually-
+specified variables were not used by the project: CMAKE_BUILD_TYPE"
+    Both expected and harmless: the build tree is under %TEMP% on purpose,
+    and the Visual Studio generator is multi-config (the build selects
+    --config Release). The "N compiler/linker warning lines" count the
+    script prints includes the MSB8029 lines.
 
 The exports check reports missing or extra names
     Missing: something was compiled out that SDL's export list expects - see
@@ -377,9 +466,10 @@ The smoke test fails at "SDL_CreateRenderer" or the read-back
     there is a real defect of the build. Read the SDL_GetError text it prints.
 
 cmake or the build prints errors mentioning gameinput
-    You passed -GameInput and the Windows SDK's GameInput header is one SDL
-    cannot build against - the situation ppy's sed was written for. Drop
-    -GameInput.
+    SDL builds its own vendored GameInput header, not the Windows SDK's, so
+    this should not happen at 5b2815e. If a newer SDL snapshot reintroduces
+    a dependency on the SDK's header, read SDL's CMakeLists.txt first; ppy's
+    old sed is the last resort, and would go in ..\patches\ as a patch.
 
 PowerShell stops at the first cmake warning
     Native commands run through Invoke-Native, which relaxes
@@ -422,6 +512,36 @@ ADOPTING A BUILT BINARY INTO THE PACKAGE
      status block.
 
   6. Run the managed test suite before publishing.
+
+  Done for both RIDs on 2026-12-19 (win-arm64 ahead of its smoke test).
+
+
+================================================================================
+FIRST-RUN FIXES (2026-12-19)
+================================================================================
+The scripts were written on Linux and first ran on Windows on 2026-12-19. As
+predicted, something needed fixing - three things, all in build-common.ps1:
+
+  1. cmake. The cmake first on PATH was Strawberry Perl's 3.29.2, which knows
+     no "Visual Studio 18 2026"; vcvarsall does not put Visual Studio's
+     bundled cmake ahead of it. Added Select-CmakeForVisualStudio: if the PATH
+     cmake lacks the selected instance's generator and the instance bundles a
+     cmake that has it, that one goes first on PATH for the script's process.
+
+  2. The .pdb name. /PDBALTPATH:%_PDB% was escaped by CMake's Visual Studio
+     generator, so the DLL's debug record named "%%%SDL3.pdb%%%". The flag is
+     now /PDBALTPATH:SDL3.pdb, and gate check 7 (Test-PdbReference) verifies
+     the record. Caught before adoption; the adopted DLLs are from the
+     corrected build.
+
+  3. GameInput. SDL at 5b2815e compiles GameInput unconditionally, so the
+     -DHAVE_GAMEINPUT_H=OFF pre-seed did nothing and the -GameInput switch
+     meant nothing. Both removed; GameInput is included by decision
+     (GAMEINPUT).
+
+Everything else - Visual Studio discovery, vcvarsall import, the ARM64 tools
+check, the export / dependents parsers, the static-CRT check, the PATH trap,
+the smoke test, staging - worked as written on its first run.
 
 
 ================================================================================

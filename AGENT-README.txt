@@ -502,6 +502,22 @@ meant.
     // then handle SDL_EVENT_GAMEPAD_BUTTON_DOWN / _AXIS_MOTION in the event loop
     // via e.gbutton.Button and e.gaxis.Axis
 
+  Gamepad and joystick support is compiled into the native library on every
+  platform. Nothing extra has to be installed or referenced. Applications that do
+  not use gamepads pay nothing: no controller driver is loaded or started
+  unless SDL_INIT_JOYSTICK or SDL_INIT_GAMEPAD is initialized. The drivers per
+  platform: Windows - GameInput, XInput, DirectInput, HIDAPI; Linux - evdev,
+  HIDAPI; Android - Android input, HIDAPI; macOS - SDL's macOS drivers and
+  HIDAPI.
+  On Windows, SDL prefers Microsoft GameInput when the system has it
+  (GameInput.dll ships with Windows 11; the GameInput redistributable adds it
+  elsewhere) and falls back to XInput / DirectInput when it does not. To keep
+  SDL from using GameInput at all, set BOTH hints before SDL_Init:
+      SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT, "0");      // controllers
+      SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT_RAW, "0");  // raw GIP devices
+  (SDL's hint documentation says SDL_HINT_JOYSTICK_GAMEINPUT defaults to "0"
+  outside GDK; in this build both default to "1".)
+
 4. Version information
 ----------------------
     int v = SDL_GetVersion();

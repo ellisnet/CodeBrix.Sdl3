@@ -97,7 +97,10 @@ https://github.com/ellisnet/CodeBrix.Sdl3/tree/main/tests/CodeBrix.Sdl3.Tests
 
 CodeBrix.Sdl3 is licensed under MIT AND Zlib: the managed bindings are under the MIT License - see the
 [LICENSE](https://github.com/ellisnet/CodeBrix.Sdl3/blob/main/LICENSE) file - and the bundled SDL3 native
-libraries and the code generated from the SDL3 headers are under the zlib License.
+libraries and the code generated from the SDL3 headers are under the zlib License. The SDL3 native
+libraries also contain a few small components that SDL carries in its own source tree under their own
+permissive licenses (HIDAPI and yuv2rgb, both BSD; Microsoft's MIT-licensed GameInput loader in the Windows
+libraries). Their license texts are reproduced in THIRD-PARTY-NOTICES.txt.
 
 For licensing and provenance information about the open source code included in
 this package, see [THIRD-PARTY-NOTICES.txt](https://github.com/ellisnet/CodeBrix.Sdl3/blob/main/THIRD-PARTY-NOTICES.txt).

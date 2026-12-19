@@ -308,12 +308,40 @@ PROVENANCE / VENDORED SOURCES
     2026-12-14 SDL main at commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef,
     CodeBrix name 3.5.0.20261214 (version header 3.5.0); see
     sdl3-native-tools/SDL/UPSTREAM.txt. The bindings are regenerated and
-    the Linux and Android natives rebuilt from it; the Windows and macOS
-    binaries are still the ones adopted from ppy, built from the previous
-    snapshot a8591d943b7079b17fdd018dc04ec9c71dc94ae4, until they are
-    rebuilt on Windows and macOS machines. Per-binary provenance:
+    the Linux, Android and (since 2026-12-19) Windows natives rebuilt from
+    it; the macOS binaries are still the ones adopted from ppy, built from
+    the previous snapshot a8591d943b7079b17fdd018dc04ec9c71dc94ae4, until
+    they are rebuilt on a macOS machine. Per-binary provenance:
     native_libraries/<rid>/*.provenance.txt; the full record and the build
     recipes: sdl3-native-tools/BUILD-PROVENANCE.txt.
+    WINDOWS (2026-12-19): sdl3-native-tools/windows ran for the first time,
+    on an x64 Windows 11 machine (Visual Studio 2026 18.13, MSVC 19.52, the
+    VS-bundled cmake 4.3.1), and both DLLs were ADOPTED into
+    native_libraries/ with their .pdb files in sdl3-native-tools/unstripped/.
+    win-x64 passed its full gate. win-arm64 was cross-built
+    (-Route CrossFromX64), passed the static checks, and was adopted ahead of
+    its smoke test (Jeremy's instruction) - RUN THAT SMOKE TEST on the ARM64
+    machine before publishing (sdl3-native-tools/windows/README.txt,
+    FINISHING A CROSS-BUILT win-arm64) and record it in both provenance
+    records. The first run's fixes (old cmake on PATH, a mangled .pdb name,
+    a dead GameInput option) are listed in that README, FIRST-RUN FIXES.
+  - Components inside SDL's own source tree that are compiled into the
+    natives under their own licenses - HIDAPI (BSD option), yuv2rgb (BSD-3)
+    and, on Windows, Microsoft's GameInput loader (MIT):
+    THIRD-PARTY-NOTICES.txt notice 5. Keep that notice in step when an SDL
+    snapshot adds or drops such a component (look for LICENSE files and
+    non-zlib headers under sdl3-native-tools/SDL/src).
+  - GAMEINPUT IS INCLUDED in the Windows natives (Jeremy, 2026-12-19:
+    gamepad support is built in on every platform, for parity, and costs
+    applications that do not use it nothing). At 5b2815e SDL's CMakeLists.txt
+    compiles its vendored GameInput loader on every Windows build
+    unconditionally (set(HAVE_GAMEINPUT_H 1)), so the build scripts have no
+    GameInput option (the first version's -DHAVE_GAMEINPUT_H=OFF pre-seed did
+    nothing and was removed). The loader adds no import to SDL3.dll: it loads
+    GameInput.dll /
+    GameInputRedist.dll from System32 at run time, and only when the
+    joystick subsystem is initialized. The ppy-built DLLs adopted earlier had
+    no GameInput backend.
   - JetBrainsAnnotations.cs: JetBrains Annotations (MIT), notice 3.
 
 

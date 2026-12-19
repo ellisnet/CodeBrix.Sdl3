@@ -2,14 +2,17 @@
 # build-common.ps1 - shared machinery for the Windows SDL3 builds (win-x64, win-arm64)
 # =============================================================================================
 #
-#   NEVER YET RUN. Written on Linux on 2026-10-01, modelled on CodeBrix.Ollama's
+#   Written on Linux on 2026-10-01, modelled on CodeBrix.Ollama's
 #   llama-native-tools/windows/build-common.ps1 and CodeBrix.VideoPlayback.Dav1d's
 #   dav1d-native-tools/windows/build-common.ps1 (whose first-run fixes - the dumpbin export
 #   parser, the cl banner capture, choosing the Visual Studio instance by its own filesystem,
 #   the PATH trap - are carried over here), and on CodeBrix.Platform.GameEngine's
-#   build-sdl2-windows-arm64.ps1 (generator detection, the PE machine-type reader). Expect to
-#   fix something on the first real run; fix it IN THE SCRIPT and record it in
-#   ..\BUILD-PROVENANCE.txt, then rewrite the status block of README.txt.
+#   build-sdl2-windows-arm64.ps1 (generator detection, the PE machine-type reader).
+#   FIRST REAL RUN 2026-12-19 on an x64 Windows 11 machine (win-x64 native, win-arm64
+#   CrossFromX64). Changes it led to: Select-CmakeForVisualStudio (an older cmake first on
+#   PATH no longer stops the build), and the removal of the GameInput pre-seed / -GameInput
+#   switch, which SDL no longer reads. Fix anything later runs find IN THE SCRIPT and record it
+#   in ..\BUILD-PROVENANCE.txt.
 #
 # Dot-source this from an architecture script; do not run it directly.
 #
@@ -58,7 +61,7 @@ function Read-Pins {
 # ---------------------------------------------------------------------------------------------
 # The SDL CMake options for Windows. The Linux options live in pins.env; these are the Windows
 # equivalent, kept here because three of them only mean something to MSVC. ppy/SDL3-CS
-# 2026.722.0 (whose win-x64 / win-arm64 DLLs are the ones currently adopted) passed
+# 2026.722.0 (whose win-x64 / win-arm64 DLLs were adopted until 2026-12-19) passed
 #     -A <x64|ARM64> -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_BUILD_TYPE=Release
 #     -DSDL_SHARED=ON -DSDL_STATIC=OFF
 # and these options reproduce that, plus:
@@ -66,24 +69,29 @@ function Read-Pins {
 #   SDL_INSTALL=OFF                      nothing is installed; the DLL is taken from the build tree
 #   SDL_REVISION=<pins>                  the scratch copy has no .git, so SDL cannot `git
 #                                        describe`; pinned to the exact string ppy's DLLs carry
-#   HAVE_GAMEINPUT_H=OFF                 see README.txt, GAMEINPUT. ppy disabled SDL's
-#                                        <gameinput.h> detection with a sed; pre-seeding the
-#                                        check's result variable does the same without touching
-#                                        the source (CMake skips a check whose variable is
-#                                        already defined). Dropped by -GameInput.
-#   /Z7 + /DEBUG ... /PDBALTPATH:%_PDB%  a .pdb for crash triage. /Z7 puts the debug info in the
-#                                        object files (no shared compiler PDB, so no C1041 under
-#                                        a parallel build); /DEBUG makes link.exe write SDL3.pdb
-#                                        but would switch /OPT:REF and /OPT:ICF OFF, so both are
-#                                        restored explicitly; /PDBALTPATH:%_PDB% records only the
-#                                        file name, not this machine's %TEMP% path. Code
-#                                        generation is unchanged by any of these.
+#   (no GameInput option)                see README.txt, GAMEINPUT. At this SDL commit the
+#                                        GameInput loader is compiled into every Windows build
+#                                        unconditionally, and it is wanted (Jeremy, 2026-12-19).
+#                                        The HAVE_GAMEINPUT_H=OFF pre-seed and the -GameInput
+#                                        switch the first version had were removed: SDL no
+#                                        longer reads that variable.
+#   /Z7 + /DEBUG ... /PDBALTPATH:SDL3.pdb  a .pdb for crash triage. /Z7 puts the debug info in
+#                                        the object files (no shared compiler PDB, so no C1041
+#                                        under a parallel build); /DEBUG makes link.exe write
+#                                        SDL3.pdb but would switch /OPT:REF and /OPT:ICF OFF, so
+#                                        both are restored explicitly; /PDBALTPATH:SDL3.pdb
+#                                        records only the file name, not this machine's %TEMP%
+#                                        path. Code generation is unchanged by any of these.
+#                                        THE NAME IS LITERAL ON PURPOSE: the usual %_PDB% does
+#                                        not survive CMake's Visual Studio generator, which
+#                                        escapes every % for the vcxproj - the first real run
+#                                        (2026-12-19) produced a DLL whose debug record named
+#                                        "%%%SDL3.pdb%%%". Test-PdbReference checks the record.
 # CMAKE_C_FLAGS_RELEASE is CMake's own MSVC default ("/O2 /Ob2 /DNDEBUG") plus /Z7.
 # ---------------------------------------------------------------------------------------------
 function Get-SdlWindowsCmakeOptions {
     param(
-        [Parameter(Mandatory)][hashtable] $Pins,
-        [switch] $GameInput
+        [Parameter(Mandatory)][hashtable] $Pins
     )
     $options = @(
         '-DCMAKE_BUILD_TYPE=Release',
@@ -97,9 +105,8 @@ function Get-SdlWindowsCmakeOptions {
         "-DSDL_REVISION=$($Pins['SDL_REVISION_STRING'])",
         '-DCMAKE_C_FLAGS_RELEASE=/O2 /Ob2 /DNDEBUG /Z7',
         '-DCMAKE_CXX_FLAGS_RELEASE=/O2 /Ob2 /DNDEBUG /Z7',
-        '-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=/INCREMENTAL:NO /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB%'
+        '-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=/INCREMENTAL:NO /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:SDL3.pdb'
     )
-    if (-not $GameInput) { $options += '-DHAVE_GAMEINPUT_H=OFF' }
     return $options
 }
 
@@ -108,7 +115,7 @@ function Get-SdlWindowsCmakeOptions {
 # 2026-10-01; x64 and ARM64 identical): operating-system DLLs only. NOTHING from the Visual C++
 # runtime - VCRUNTIME140.dll, MSVCP140.dll, ucrtbase.dll or api-ms-win-crt-*.dll there means
 # the static CRT did not take and every user would need a redistributable. If a rebuild needs
-# another in-box DLL (GameInput.dll with -GameInput and a linkable gameinput.lib, say), the gate
+# another DLL (an import of GameInput.dll, say - SDL loads it at run time today), the gate
 # fails; add it here only with a note in ..\BUILD-PROVENANCE.txt saying what needs it.
 # The comparison is case-insensitive (PE import names are; ppy's DLL lists "HID.DLL").
 $script:AllowedDependents = @(
@@ -202,21 +209,52 @@ function Test-Arm64ToolsPresent {
 # which generators it offers rather than by a name table that goes stale with every Visual
 # Studio release (the GameEngine.Sdl2 build script's approach). Visual Studio 2026 (major 18)
 # needs a CMake new enough to know it.
-function Get-VsGenerator {
-    param([Parameter(Mandatory)][int] $VsMajor)
+function Get-CmakeVsGenerators {
+    param([string] $Cmake = 'cmake')
 
-    $help = Invoke-Native 'cmake' @('--help')
-    $generators = foreach ($line in $help) {
+    $help = Invoke-Native $Cmake @('--help')
+    foreach ($line in $help) {
         if ($line -match '^\s*\*?\s*(Visual Studio (\d+) \d{4})(\s|=|$)') {
             [pscustomobject]@{ Name = $Matches[1].Trim(); Major = [int]$Matches[2] }
         }
     }
+}
+
+function Get-VsGenerator {
+    param([Parameter(Mandatory)][int] $VsMajor)
+
+    $generators = @(Get-CmakeVsGenerators)
     $match = @($generators | Where-Object { $_.Major -eq $VsMajor } | Select-Object -First 1)
     if ($match.Count -eq 0) {
         $known = ($generators | ForEach-Object { $_.Name }) -join ', '
         throw "This cmake offers no generator for Visual Studio major version $VsMajor (it offers: $known). Install a newer cmake - see README.txt, PREREQUISITES."
     }
     return $match[0].Name
+}
+
+# The cmake first on PATH is not always one that knows the selected Visual Studio: vcvarsall
+# APPENDS Visual Studio's bundled cmake to PATH, so an older cmake installed elsewhere wins
+# (first Windows run, 2026-12-19: Strawberry Perl's cmake 3.29.2 at C:\Strawberry\c\bin, which
+# knows no "Visual Studio 18 2026"). If the PATH cmake lacks the generator and the SELECTED
+# instance bundles a cmake that has it ("C++ CMake tools for Windows"), put that one first on
+# PATH for this process. Otherwise leave PATH alone; Get-VsGenerator then reports the problem.
+function Select-CmakeForVisualStudio {
+    param(
+        [Parameter(Mandatory)][string] $VsInstallPath,
+        [Parameter(Mandatory)][int] $VsMajor
+    )
+
+    $onPath = Get-Command cmake -ErrorAction SilentlyContinue
+    if ($onPath -and @(Get-CmakeVsGenerators | Where-Object { $_.Major -eq $VsMajor }).Count -gt 0) { return }
+
+    $bundledDir = Join-Path $VsInstallPath 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin'
+    $bundled = Join-Path $bundledDir 'cmake.exe'
+    if (-not (Test-Path -LiteralPath $bundled)) { return }
+    if (@(Get-CmakeVsGenerators -Cmake $bundled | Where-Object { $_.Major -eq $VsMajor }).Count -eq 0) { return }
+
+    $was = if ($onPath) { $onPath.Source } else { '(none)' }
+    Write-Host "  cmake on PATH ($was) does not know Visual Studio $VsMajor; using the instance's bundled cmake"
+    $env:PATH = "$bundledDir;$env:PATH"
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -456,6 +494,19 @@ function Test-NoWebGpu {
     else { Add-GateFail "SDL's CMake summary does not show SDL_WEBGPU OFF ('$line') - WebGPU must never be compiled into SDL" }
 }
 
+# The DLL's CodeView debug record must name exactly "SDL3.pdb": that is the file name a debugger
+# or symbol server looks for. The first real run (2026-12-19) recorded "%%%SDL3.pdb%%%" because
+# CMake's Visual Studio generator escaped the % of /PDBALTPATH:%_PDB%.
+function Test-PdbReference {
+    param([Parameter(Mandatory)][string] $DllPath)
+    $line = Invoke-Dumpbin @('/nologo', '/headers', $DllPath) | Where-Object { $_ -match 'Format: RSDS' } | Select-Object -First 1
+    if ($line -and $line -match 'Format: RSDS, (\{[0-9A-Fa-f-]+\}), (\d+), (\S+)\s*$') {
+        if ($Matches[3] -eq 'SDL3.pdb') { Add-GatePass "debug record names SDL3.pdb (GUID $($Matches[1]), age $($Matches[2]))" }
+        else { Add-GateFail "debug record names '$($Matches[3])', expected 'SDL3.pdb' - check /PDBALTPATH" }
+    }
+    else { Add-GateFail "no CodeView (RSDS) debug record found by dumpbin /headers ('$line')" }
+}
+
 function Test-Sdl3Dll {
     param(
         [Parameter(Mandatory)][string]    $DllPath,             # the STAGED dll (the file that ships)
@@ -633,8 +684,7 @@ function Invoke-WindowsSdlBuild {
         [Parameter(Mandatory)][string] $Route,
         [Parameter(Mandatory)][bool]   $CanRun,
         [Parameter(Mandatory)][string] $BuildRoot,
-        [Parameter(Mandatory)][string] $ScriptName,
-        [switch] $GameInput
+        [Parameter(Mandatory)][string] $ScriptName
     )
 
     $toolsDir   = Split-Path -Parent $PSScriptRoot          # sdl3-native-tools\
@@ -678,6 +728,7 @@ see README.txt, PREREQUISITES. (The check reads this instance's filesystem on pu
 
     $clPath    = Assert-OnPath 'cl'      'cl ships with the "Desktop development with C++" workload; it should be on PATH inside the developer environment.'
     $dumpbin   = Assert-OnPath 'dumpbin' 'dumpbin ships with the C++ toolset; it should be on PATH inside the developer environment.'
+    Select-CmakeForVisualStudio -VsInstallPath $vs.Path -VsMajor $vs.Major
     $cmakePath = Assert-OnPath 'cmake'   "Install it: winget install Kitware.CMake   (pinned for Linux: $($pins['CMAKE_VERSION']); SDL needs >= 3.16, Visual Studio 2026 needs a cmake that knows the 'Visual Studio 18 2026' generator)"
     $cmakeVersion = (Invoke-Native 'cmake' @('--version') | Select-Object -First 1)
     $generator = Get-VsGenerator -VsMajor $vs.Major
@@ -704,7 +755,7 @@ see README.txt, PREREQUISITES. (The check reads this instance's filesystem on pu
     Write-Host ''
 
     Write-Host '--- building ---'
-    $options = Get-SdlWindowsCmakeOptions -Pins $pins -GameInput:$GameInput
+    $options = Get-SdlWindowsCmakeOptions -Pins $pins
     $builtDll = Invoke-SdlBuild -ScratchDir $scratchDir -BuildDir $buildDir -Generator $generator -Platform $Platform `
                                 -VsInstallPath $vs.Path -CmakeOptions $options
     Write-Host ''
@@ -730,6 +781,7 @@ see README.txt, PREREQUISITES. (The check reads this instance's filesystem on pu
     $smokeOutput = Test-Sdl3Dll -DllPath $dllPath -ExpectedMachine $ExpectedMachine -ExpectedMachineName $machineName `
                                 -SymPath $symPath -Pins $pins -GateDir $gateDir -CanRunTargetBinaries $CanRun
     Test-NoWebGpu -OutDir $outDir
+    Test-PdbReference -DllPath $dllPath
 
     $complete = ($script:GateFailures.Count -eq 0)
     $gateStatus = if ($complete) { 'COMPLETE - every check ran and passed' }
@@ -789,7 +841,7 @@ Configuration
 ------------------------------------------------------------------------------
 cmake options    : $($options -join "`n                   ")
 CRT              : static (MultiThreaded) - no Visual C++ Redistributable needed
-GameInput        : $(if ($GameInput) { 'left to SDL''s own detection (-GameInput)' } else { 'OFF (HAVE_GAMEINPUT_H pre-seeded OFF, as ppy''s sed did) - see README.txt, GAMEINPUT' })
+GameInput        : compiled in (SDL's vendored loader; GameInput.dll is loaded at run time, not imported) - see README.txt, GAMEINPUT
 
 Enabled backends (SDL's own CMake summary; the full summary is cmake-summary.txt)
 ------------------------------------------------------------------------------

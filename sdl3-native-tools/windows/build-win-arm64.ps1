@@ -2,20 +2,20 @@
 # build-win-arm64.ps1 - build SDL3.dll for the win-arm64 runtime identifier
 # =============================================================================================
 #
-#   NEVER YET RUN (either route). Written on Linux on 2026-10-01. Expect to fix something on
-#   the first real run; fix it IN THE SCRIPT (or build-common.ps1) and record it in
-#   ..\BUILD-PROVENANCE.txt. Then rewrite this header and README.txt's status block.
+#   -Route CrossFromX64 RUN FOR REAL on 2026-12-19 (x64 Windows 11, Visual Studio 2026 18.13,
+#   MSVC 19.52): static checks passed; that DLL is the adopted win-arm64 SDL3.dll, and its smoke
+#   test is still to be run on ARM64 hardware (README.txt, FINISHING A CROSS-BUILT win-arm64).
+#   -Route Native has NOT yet run. ..\BUILD-PROVENANCE.txt has the record.
 #
 # USAGE (from any PowerShell prompt - the script sets up the compiler environment itself):
 #
 #     cd sdl3-native-tools\windows
 #     .\build-win-arm64.ps1                       # on an ARM64 Windows machine (preferred)
 #     .\build-win-arm64.ps1 -Route CrossFromX64   # on an x64 Windows machine (partial gate)
-#     ... -GameInput                              # leave GameInput detection to SDL
 #
 # THE COMPILER IS MSVC (cl), NOT clang-cl. llama and dav1d needed clang-cl on ARM64 for their
 # NEON intrinsics and assembly; SDL needs neither - it builds with cl for ARM64 out of the box,
-# and that is exactly how ppy built the win-arm64 DLL that is currently adopted (-A ARM64, on an
+# and that is exactly how ppy built the win-arm64 DLL adopted before this one (-A ARM64, on an
 # x64 runner). So both routes use the same CMake Visual Studio generator with -A ARM64; they
 # differ only in the HOST, which decides whether the gate can RUN what it built.
 #
@@ -36,8 +36,7 @@
 param(
     [ValidateSet('Native', 'CrossFromX64')]
     [string] $Route = 'Native',
-    [string] $BuildRoot = (Join-Path $env:TEMP 'codebrix-sdl3-build-win-arm64'),
-    [switch] $GameInput
+    [string] $BuildRoot = (Join-Path $env:TEMP 'codebrix-sdl3-build-win-arm64')
 )
 
 Set-StrictMode -Version Latest
@@ -58,4 +57,4 @@ $routeText  = if ($Route -eq 'Native') { 'Native (ARM64 host)' } else { 'CrossFr
 
 Invoke-WindowsSdlBuild -Rid 'win-arm64' -Platform 'ARM64' -ExpectedMachine 0xAA64 -VcVarsArch $vcvarsArch `
                        -Route $routeText -CanRun $hostIsArm64 -BuildRoot $BuildRoot `
-                       -ScriptName 'build-win-arm64.ps1' -GameInput:$GameInput
+                       -ScriptName 'build-win-arm64.ps1'

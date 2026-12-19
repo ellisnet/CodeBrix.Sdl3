@@ -21,14 +21,19 @@ sdl3-native-tools/SDL/ is SDL main at commit
   linux-x64, linux-arm64, linux-riscv64,
   android-arm64, android-x64, SDL3AndroidBridge.jar
                     REBUILT here from 5b2815e on 2026-12-14 (entries below).
-  win-x64, win-arm64, osx-x64, osx-arm64
+  win-x64, win-arm64
+                    REBUILT here from 5b2815e on 2026-12-19 with the scripts in
+                    windows/ (entries below). win-x64 passed its full gate;
+                    win-arm64 was cross-built and its smoke test is still to
+                    run on ARM64 hardware.
+  osx-x64, osx-arm64
                     STILL the binaries ADOPTED from ppy/SDL3-CS 2026.722.0,
                     built from the PREVIOUS snapshot a8591d9. They are rebuilt
-                    from 5b2815e on Windows and macOS machines with the scripts
-                    in windows/ and macos/ (Jeremy's), and their entries are
-                    rewritten then. Until then those four entries are an
-                    accurate record of the shipped files, not of the current
-                    source - and a package should not be published with them.
+                    from 5b2815e on a macOS machine with the scripts in macos/,
+                    and their entries are rewritten then. Until then those two
+                    entries are an accurate record of the shipped files, not of
+                    the current source - and a package should not be published
+                    with them.
 
 NO WEBGPU IN ANY SDL BINARY
 --------------------------------------------------------------------------------
@@ -142,34 +147,47 @@ Android (the two android-* entries and the jar)
 
 Windows (the two win-* entries)
 --------------------------------------------------------------------------------
-  Route           : ADOPTED, not built here. Both DLLs are the ppy.SDL3-CS
-                    2026.722.0 NuGet package's runtimes/win-*/native/SDL3.dll,
-                    taken from the local NuGet cache (Jeremy's ruling,
-                    2026-10-01). ppy built them from SDL a8591d9 - the PREVIOUS
-                    snapshot; they are due to be rebuilt from 5b2815e.
-  Package         : https://www.nuget.org/api/v2/package/ppy.SDL3-CS/2026.722.0
-                    sha512 zAA8c/eEO9uPds8P6CgrASjH6LZwynHGWb/URdrmONyWE5LjqQ/E7f7WriUqVasHLnY6PTeckM27yG6BZrojZA==
-                    (the cache's .nupkg.sha512, re-computed from the .nupkg:
-                    identical); sha256 3ed618f843e5dec89c591d22261b40ca29de8cfbcaf79c6a609c0d74d8e6ca59
-  Identity check  : for each RID the cache file, the ZIP entry read out of the
-                    .nupkg and ppy's git tag 2026.722.0 (commit 7f836c9,
-                    native/<rid>/SDL3.dll) have the same sha256
-  ppy's recipe    : windows-latest runner, Visual Studio generator,
-                    -A x64|ARM64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
-                    -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF,
-                    after a sed that disables SDL's <gameinput.h> detection
-  Rebuild         : windows/build-win-x64.ps1, windows/build-win-arm64.ps1
-                    (-Route Native | CrossFromX64) - written 2026-10-01, UNRUN.
-                    They reproduce ppy's recipe from SDL/ (GameInput off via a
-                    pre-seeded -DHAVE_GAMEINPUT_H=OFF, no patch) and add a .pdb.
-                    See windows/README.txt.
-  Verified        : on Linux only (no Windows machine involved): PE headers,
-                    import and export tables read with a python3 standard-
-                    library parser, x64 cross-checked with GNU objdump -p.
-                    NOT executed - the LoadLibrary smoke test runs only as part
-                    of the rebuild scripts' gate.
-  Licences        : binary zlib (SDL); ppy's packaging MIT (Copyright (c) 2024
-                    ppy Pty Ltd) - no ppy code is in the DLLs
+  Route           : BUILT HERE from SDL/ (5b2815e) on 2026-12-19 by
+                    windows/build-win-x64.ps1 and windows/build-win-arm64.ps1
+                    -Route CrossFromX64, both on one x64 Windows 11 machine
+                    (Visual Studio Professional 2026 18.13.2, MSVC 19.52.37032 /
+                    toolset 14.52.37025, Windows SDK 10.0.26100.0, the
+                    VS-bundled cmake 4.3.1-msvc1, generator "Visual Studio 18
+                    2026"). They replace the DLLs adopted from ppy.SDL3-CS
+                    2026.722.0 (SDL a8591d9) on 2026-10-01.
+  Recipe          : ppy's (Visual Studio generator, -A x64|ARM64, static CRT,
+                    Release, SDL_SHARED=ON, SDL_STATIC=OFF), plus: tests, test
+                    library and examples off, SDL_INSTALL=OFF, SDL_WEBGPU=OFF,
+                    SDL_REVISION pinned, and /Z7 + /DEBUG /OPT:REF /OPT:ICF
+                    /PDBALTPATH:SDL3.pdb for a .pdb (kept in unstripped/<rid>/,
+                    not shipped). No patch. See windows/README.txt.
+  GameInput       : COMPILED IN - a deliberate change from the ppy DLLs (Jeremy,
+                    2026-12-19: gamepad support is built in on every platform,
+                    for parity; applications that do not use it pay nothing).
+                    At 5b2815e SDL's CMakeLists.txt compiles its vendored
+                    Microsoft GameInput loader (src/core/windows/gameinput/,
+                    MIT - THIRD-PARTY-NOTICES.txt notice 5c) into every
+                    Windows build unconditionally; ppy's sed no longer applies
+                    and the HAVE_GAMEINPUT_H=OFF pre-seed of the first script
+                    version had no effect, so both were dropped. SDL3.dll
+                    gains no import: GameInput.dll / GameInputRedist.dll are
+                    loaded from System32 at run time, only when the joystick
+                    subsystem is initialized.
+  First-run fixes : (1) the cmake first on PATH (Strawberry Perl's 3.29.2) did
+                    not know Visual Studio 18 - build-common.ps1 now falls back
+                    to the instance's bundled cmake
+                    (Select-CmakeForVisualStudio); (2) /PDBALTPATH:%_PDB% was
+                    escaped by CMake's Visual Studio generator and the DLL's
+                    debug record named "%%%SDL3.pdb%%%" - the name is now
+                    literal and the gate checks it (Test-PdbReference);
+                    (3) the dead GameInput pre-seed / -GameInput switch were
+                    removed.
+  Not a problem   : MSB8029 warnings (the build tree is under %TEMP%) and
+                    CMake's "CMAKE_BUILD_TYPE not used" (multi-config
+                    generator) - expected; no compiler warnings otherwise.
+  Licences        : binary zlib (SDL), with HIDAPI (BSD), yuv2rgb (BSD-3) and
+                    the GameInput loader (MIT) inside - THIRD-PARTY-NOTICES.txt
+                    notices 2 and 5
 
 macOS (the two osx-* entries)
 --------------------------------------------------------------------------------
@@ -717,56 +735,73 @@ Copyright (C) 1997-2026 Sam Lantinga (sdl3-native-tools/SDL/LICENSE.txt). See
 THIRD-PARTY-NOTICES.txt in the repository root.
 
 ================================================================================
-win-x64                                            ADOPTED (ppy 2026.722.0)
+win-x64                                          BUILT HERE (2026-12-19)
 ================================================================================
-Route            : ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet package - not
-                   built here (yet). See "Windows (the two win-* entries)" above.
-Path in nupkg    : runtimes/win-x64/native/SDL3.dll
-ppy CI flags     : -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded (+ Release,
-                   SDL_SHARED=ON, SDL_STATIC=OFF; gameinput sed)
+Route            : built here - windows/build-win-x64.ps1 on an x64 Windows 11
+                   machine. See "Windows (the two win-* entries)" above.
+SDL              : 3.5.0, commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef;
+                   patches: none
+Built            : 2026-12-19 22:29:16 UTC (87s)
+Compiler         : MSVC 19.52.37032 for x64; linker 14.52
 File             : SDL3.dll
-Size             : 3,048,960 bytes
-SHA256           : fcaf8f9c511712a0886218168ab07c6b9faa77bc1e286135e26584804dae981a
-Architecture     : PE32+ DLL, machine 0x8664 (x64); linker 14.51; OS/subsystem
-                   6.0; DllCharacteristics 0x0160 (HIGH_ENTROPY_VA,
-                   DYNAMIC_BASE, NX_COMPAT); not Authenticode-signed
-Exports          : 1303 - exactly SDL/src/dynapi/SDL_dynapi.sym (1302 SDL_* +
-                   JNI_OnLoad)
-Imports          : ADVAPI32 GDI32 HID IMM32 KERNEL32 OLEAUT32 SETUPAPI SHELL32
-                   USER32 VERSION WINMM ole32 - OS only; NO VC runtime (static
-                   CRT), no delay-loads
-SDL_GetRevision  : SDL-3.5.0-a8591d9 (string present in the binary)
-GameInput        : not compiled in (no gameinput DLL / GameInputCreate strings)
-Debug symbols    : none published by ppy; nothing in unstripped/
-Gate             : static facts above verified on Linux; NOT executed
-Rebuild          : windows/build-win-x64.ps1 - written 2026-10-01, UNRUN
-Adopted into native_libraries/win-x64/ : YES, 2026-10-01, with SDL's LICENSE.txt
-                   beside it as LICENSE-SDL3.txt and SDL3.dll.provenance.txt
+Size             : 3,117,568 bytes
+SHA256           : b9f9c22a372371674c8fc54d9219bb88c48342ed21b79efa4c48450706bb4f66
+Architecture     : PE32+ DLL, machine 0x8664 (x64); OS/subsystem 6.00;
+                   DllCharacteristics 0x0160 (HIGH_ENTROPY_VA, DYNAMIC_BASE,
+                   NX_COMPAT); not Authenticode-signed
+Exports          : 1337 - exactly SDL/src/dynapi/SDL_dynapi.sym
+Imports          : KERNEL32 USER32 GDI32 WINMM IMM32 ole32 OLEAUT32 VERSION
+                   ADVAPI32 SETUPAPI SHELL32 HID - OS only; NO VC runtime
+                   (static CRT), no delay-loads
+Joystick drivers : dinput gameinput hidapi virtual xinput
+SDL_GetRevision  : SDL-3.5.0-5b2815e (smoke test)
+Debug symbols    : unstripped/win-x64/SDL3.pdb, 15,740,928 bytes, sha256
+                   da9d34d8394d392e2c8e47eafe40ec2e42c32fcaec1232389c64959a4e7c020b;
+                   CodeView {AE25F59A-CE89-4FD0-AC46-0D88073187B5}, age 1
+Gate             : COMPLETE - every check ran and passed, including the
+                   LoadLibrary smoke test on the build machine. Also: the
+                   managed test suite (65/65) against this DLL, and
+                   SDL_Init(JOYSTICK | GAMEPAD) + SDL_Quit with GameInput.
+Previous         : ppy 2026.722.0 (SDL a8591d9), 3,048,960 bytes, sha256
+                   fcaf8f9c511712a0886218168ab07c6b9faa77bc1e286135e26584804dae981a,
+                   1303 exports, no GameInput, no .pdb
+Adopted into native_libraries/win-x64/ : YES, 2026-12-19, with SDL's
+                   LICENSE.txt beside it as LICENSE-SDL3.txt (unchanged) and
+                   SDL3.dll.provenance.txt
 
 ================================================================================
-win-arm64                                          ADOPTED (ppy 2026.722.0)
+win-arm64                                        BUILT HERE (2026-12-19)
 ================================================================================
-Route            : ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet package - not
-                   built here (yet). See "Windows (the two win-* entries)" above.
-Path in nupkg    : runtimes/win-arm64/native/SDL3.dll
-ppy CI flags     : -A ARM64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded (+ Release,
-                   SDL_SHARED=ON, SDL_STATIC=OFF; gameinput sed) - cl cross-
-                   compiling on ppy's x64 runner
+Route            : built here - windows/build-win-arm64.ps1 -Route CrossFromX64
+                   on an x64 Windows 11 machine (vcvarsall x64_arm64, -A ARM64
+                   - ppy's route). See "Windows (the two win-* entries)" above.
+SDL              : 3.5.0, commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef;
+                   patches: none
+Built            : 2026-12-19 22:30:44 UTC (123s)
+Compiler         : MSVC 19.52.37032 for ARM64 (x64-hosted); linker 14.52
 File             : SDL3.dll
-Size             : 2,904,064 bytes
-SHA256           : 9917e0bd78890a68cc4ade5c8bce35c171c65f2e70e11164f443226d7a74f322
-Architecture     : PE32+ DLL, machine 0xAA64 (ARM64); linker 14.51; OS/subsystem
-                   6.2; DllCharacteristics 0x0160; not Authenticode-signed
-Exports          : 1303 - exactly SDL/src/dynapi/SDL_dynapi.sym
+Size             : 2,915,840 bytes
+SHA256           : 9db3a927fc57a0a2bbbf5466df933c63ee318a1901a28bce8ada89bfa78e9581
+Architecture     : PE32+ DLL, machine 0xAA64 (ARM64); OS/subsystem 6.02;
+                   DllCharacteristics 0x0160; not Authenticode-signed
+Exports          : 1337 - exactly SDL/src/dynapi/SDL_dynapi.sym
 Imports          : the same twelve OS DLLs as win-x64; NO VC runtime
-SDL_GetRevision  : SDL-3.5.0-a8591d9 (string present in the binary)
-GameInput        : not compiled in
-Debug symbols    : none published by ppy; nothing in unstripped/
-Gate             : static facts above verified on Linux; NOT executed
-Rebuild          : windows/build-win-arm64.ps1 (Native on ARM64, or
-                   CrossFromX64) - written 2026-10-01, UNRUN
-Adopted into native_libraries/win-arm64/ : YES, 2026-10-01, with SDL's
-                   LICENSE.txt beside it as LICENSE-SDL3.txt and
+Joystick drivers : dinput gameinput hidapi virtual xinput
+SDL_GetRevision  : SDL-3.5.0-5b2815e (pinned; to be confirmed by the smoke test)
+Debug symbols    : unstripped/win-arm64/SDL3.pdb, 15,126,528 bytes, sha256
+                   485a43cf3c0ecf1f59de549cf9a5da8ec2ec3723037891be05a883b368910aad;
+                   CodeView {1F3ABF73-7C67-4B5E-A40A-EC594C4471B0}, age 1
+Gate             : INCOMPLETE - the static checks (machine type, exports,
+                   imports, SDL_WEBGPU OFF, debug record) PASSED; the
+                   LoadLibrary smoke test is NOT YET RUN (x64 host). To be run
+                   on the ARM64 machine (Surface Pro X) - windows/README.txt,
+                   "FINISHING A CROSS-BUILT win-arm64" - and recorded here.
+Previous         : ppy 2026.722.0 (SDL a8591d9), 2,904,064 bytes, sha256
+                   9917e0bd78890a68cc4ade5c8bce35c171c65f2e70e11164f443226d7a74f322,
+                   1303 exports, no GameInput, no .pdb
+Adopted into native_libraries/win-arm64/ : YES, 2026-12-19 (Jeremy's
+                   instruction, ahead of the ARM64 smoke test), with SDL's
+                   LICENSE.txt beside it as LICENSE-SDL3.txt (unchanged) and
                    SDL3.dll.provenance.txt
 
 ================================================================================

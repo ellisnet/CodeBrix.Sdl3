@@ -2,19 +2,18 @@
 # build-win-x64.ps1 - build SDL3.dll for the win-x64 runtime identifier
 # =============================================================================================
 #
-#   NEVER YET RUN. Written on Linux on 2026-10-01. Expect to fix something on the first real
-#   run; fix it IN THE SCRIPT (or build-common.ps1) and record it in ..\BUILD-PROVENANCE.txt.
-#   Then rewrite this header and README.txt's status block with what the run established.
+#   RUN FOR REAL on 2026-12-19 (x64 Windows 11, Visual Studio 2026 18.13, MSVC 19.52, the
+#   VS-bundled cmake 4.3.1): full gate passed; the result is the adopted win-x64 SDL3.dll.
+#   ..\BUILD-PROVENANCE.txt has the record.
 #
 # USAGE (from any PowerShell prompt - the script sets up the compiler environment itself):
 #
 #     cd sdl3-native-tools\windows
 #     .\build-win-x64.ps1
-#     .\build-win-x64.ps1 -GameInput     # leave GameInput detection to SDL (README.txt, GAMEINPUT)
 #
 # Built with MSVC (cl) through CMake's Visual Studio generator, -A x64, static CRT - the recipe
-# ppy/SDL3-CS 2026.722.0 used for the DLL that is currently adopted (README.txt says how the two
-# differ: a .pdb, and nothing else that changes code). Output: ..\output\win-x64\
+# ppy/SDL3-CS 2026.722.0 used for the DLL adopted before this one (README.txt says how the two
+# differ). Output: ..\output\win-x64\
 # It installs nothing. Anything missing is named, with the command that installs it, and the
 # script stops.
 # =============================================================================================
@@ -23,8 +22,7 @@
 param(
     # Where cmake builds and the gate runs. Kept out of the repository so the vendored source
     # and the output tree stay clean.
-    [string] $BuildRoot = (Join-Path $env:TEMP 'codebrix-sdl3-build-win-x64'),
-    [switch] $GameInput
+    [string] $BuildRoot = (Join-Path $env:TEMP 'codebrix-sdl3-build-win-x64')
 )
 
 Set-StrictMode -Version Latest
@@ -40,4 +38,4 @@ if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
 
 Invoke-WindowsSdlBuild -Rid 'win-x64' -Platform 'x64' -ExpectedMachine 0x8664 -VcVarsArch 'x64' `
                        -Route 'native (x64 host)' -CanRun $true -BuildRoot $BuildRoot `
-                       -ScriptName 'build-win-x64.ps1' -GameInput:$GameInput
+                       -ScriptName 'build-win-x64.ps1'
