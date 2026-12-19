@@ -132,7 +132,7 @@ USAGE
     ..\output\<rid>\LICENSE-SDL3.txt    SDL's LICENSE.txt (zlib), verbatim
     ..\output\<rid>\BUILD-INFO.txt      toolchain, options, enabled backends,
                                         size, sha256, smoke-test output,
-                                        "Gate status" 
+                                        "Gate status"
     ..\output\<rid>\cmake-summary.txt   SDL's own end-of-configure summary
     ..\output\<rid>\SHA256SUMS.txt      the DLL's, the .pdb's and the
                                         licence's hashes (LF endings, so
