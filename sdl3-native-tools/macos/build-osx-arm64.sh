@@ -21,7 +21,7 @@
 #     an Apple Silicon Mac before adopting (README.txt).
 #
 # Deployment target 11.0 (MACOS_MIN_ARM64 in build-common.sh) - the first macOS on Apple Silicon,
-# and what the adopted ppy dylib carries.
+# and what the earlier ppy dylib carried.
 #
 # Output: ../output/osx-arm64/
 # It installs nothing: anything missing is named with the command that installs it.

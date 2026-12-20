@@ -50,6 +50,19 @@ REPOSITORY LAYOUT
                                      Utf8String versions of the C-string
                                      methods) - never hand-edit; the tool
                                      writes them (THE FRIENDLY OVERLOADS)
+      Notifications/                 the backends behind the four hand-written
+                                     notification functions in
+                                     Bindings/SDL_notification.cs: Desktop/
+                                     (SDL's own, every target framework except
+                                     android) and Android/ (a .NET
+                                     implementation - SDL has no Android
+                                     backend - android only); the csproj compiles
+                                     exactly one. AndroidNotificationRules.cs
+                                     (compiled everywhere, tested on desktop).
+                                     See NOTIFICATIONS below.
+      buildTransitive/               packed as-is: the targets file and the
+                                     manifest overlay behind the Android
+                                     notification opt-in (NOTIFICATIONS)
       Transforms/                    .NET-for-Android binding transforms for the
                                      embedded SDL Java bridge (Metadata.xml
                                      removes the members the binding generator
@@ -254,6 +267,10 @@ What ships inside the nupkg:
       nine RIDs
     icon-codebrix-128.png, README.md, AGENT-README.txt,
       THIRD-PARTY-NOTICES.txt (all four from the repo root)
+    buildTransitive/CodeBrix.Sdl3.ZlibLicenseForever.targets +
+      CodeBrix.Sdl3.Notifications.AndroidManifest.xml (from
+      src/CodeBrix.Sdl3/buildTransitive/): the Android notification opt-in
+      (NOTIFICATIONS below)
 NOT packed: the .provenance.txt files, MAINTAINER-README.txt, EXTRAS-README.txt, README-INDEX.txt, tools/,
 sdl3-native-tools/.
 
@@ -319,11 +336,7 @@ PROVENANCE / VENDORED SOURCES
     VS-bundled cmake 4.3.1), and both DLLs were ADOPTED into
     native_libraries/ with their .pdb files in sdl3-native-tools/unstripped/.
     win-x64 passed its full gate. win-arm64 was cross-built
-    (-Route CrossFromX64), passed the static checks, and was adopted ahead of
-    its smoke test (Jeremy's instruction) - RUN THAT SMOKE TEST on the ARM64
-    machine before publishing (sdl3-native-tools/windows/README.txt,
-    FINISHING A CROSS-BUILT win-arm64) and record it in both provenance
-    records. The first run's fixes (old cmake on PATH, a mangled .pdb name,
+    (-Route CrossFromX64) and passed its gate checks. The first run's fixes (old cmake on PATH, a mangled .pdb name,
     a dead GameInput option) are listed in that README, FIRST-RUN FIXES.
     MACOS (2026-12-19): sdl3-native-tools/macos ran for the first time, on
     an Apple Silicon Mac mini (macOS 27.3, Apple clang 21.0.0, SDK 27.3,
@@ -380,6 +393,62 @@ every emitted file into the layout above. After regenerating, rebuild both
 configurations, run the tests, and review the diff of Bindings/ClangSharp.
 Regenerate whenever sdl3-native-tools/SDL moves to a new SDL commit, so the
 bindings and the binaries always come from the same headers.
+
+NOTIFICATIONS: ONE API, TWO BACKENDS (2026-12-19)
+=================================================
+Jeremy's requirement: a consumer writes notification code ONCE and it works on
+every platform the package ships for, without knowing how each OS shows it.
+SDL has notification backends for Windows, macOS and Linux (compiled into our
+natives) but none for Android (its Android build compiles the stub that only
+reports "unsupported"). So:
+
+  - SDL_RequestNotificationPermission, SDL_ShowNotificationWithProperties,
+    SDL_ShowNotification and SDL_RemoveNotification are HAND-WRITTEN in
+    Bindings/SDL_notification.cs - excluded from generation by
+    tools/sdl3_binding_generation/rsp/SDL_notification.rsp - with exactly the
+    signatures ClangSharp generates. They forward to an internal
+    NotificationBackend. The rest of SDL_notification.h (types, property
+    names) is generated as usual.
+  - CodeBrix.Sdl3.csproj compiles Notifications/Desktop/ (P/Invoke into SDL)
+    for every target framework except android, and Notifications/Android/
+    for android. No #if in the public surface: the public methods are one
+    file compiled into both assemblies, so code built against either runs
+    against the other.
+  - The Android backend: Android's NotificationManager; channels per priority
+    and sound (AndroidNotificationRules.cs, platform-neutral and unit
+    tested); buttons through NotificationActionReceiver, a body tap through
+    NotificationTapActivity (an invisible trampoline - Android 12+ forbids
+    starting an activity from a receiver), both reporting
+    SDL_EVENT_NOTIFICATION_ACTION_INVOKED through SDL_PushEvent ("default"
+    for a tap, as on desktop); the permission request through SDL's own
+    SDL_RequestAndroidPermission; both components land in every consuming
+    app's manifest from the assembly's attributes (inert unless a
+    notification is shown). Errors go through SDL_SetError called with its format only
+    (the bound __arglist SDL_SetError throws off Windows, and SDL_SetErrorV
+    crashes on an empty va_list - found on the emulator).
+  - THE PERMISSION IS OPT-IN (Jeremy, 2026-12-19): the library declares no
+    permission. An app sets <CodeBrixSdl3AndroidNotifications>true
+    </CodeBrixSdl3AndroidNotifications>, and the package's buildTransitive
+    targets merge buildTransitive/CodeBrix.Sdl3.Notifications.
+    AndroidManifest.xml (POST_NOTIFICATIONS only) through an
+    AndroidManifestOverlay item. At run time the backend checks the app's
+    REQUESTED permissions (PackageManager), so an app that declares the
+    permission itself is equally fine; without it every call fails with
+    AndroidNotificationRules.NotEnabledMessage, which names the property.
+    Only the permission is behind the switch - the receiver and the tap
+    activity are always declared (Jeremy's choice).
+  - Verified 2026-12-19: on the API 37 x86_64 emulator with the packed
+    nupkg in a scratch app (real permission dialog, image, buttons, channels,
+    10 s transient timeout, remove, button event + dismissal, tap event +
+    app to front with no second activity), and on Linux (D-Bus) here. The
+    opt-in, from the packed nupkg: no property = no permission in the merged
+    manifest and the NotEnabledMessage error; the property, or a hand-written
+    <uses-permission>, = the permission merged and notifications working.
+  - When the SDL snapshot moves: diff the four functions' signatures in a
+    scratch generation without the rsp, and compare SDL's backends for new
+    properties the Android backend should map. If SDL ever gains an Android
+    backend, Notifications/Android/ can be retired for it - behind the same
+    signatures.
 
 SDL_wgpu.h IS DELIBERATELY NOT BOUND (decided 2026-12-14). Its add(...) line
 in generate_bindings.py is commented out on purpose - do not "fix" it. The

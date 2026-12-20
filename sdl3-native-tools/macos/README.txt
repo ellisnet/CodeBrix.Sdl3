@@ -35,7 +35,7 @@ They stay TWO SEPARATE THIN DYLIBS in two separate RID folders - deliberately
 not a universal binary. The package's runtimes/osx-arm64/native/ and
 runtimes/osx-x64/native/ folders each want their own file; a fat binary would
 put both slices in both places and double the size of each for nothing. (The
-adopted ppy dylibs are thin too.)
+ppy dylibs this replaced were thin too.)
 
 
 ================================================================================
@@ -205,9 +205,9 @@ A build that fails any check exits non-zero and must not be adopted.
      architecture.
 
   2. Exports - `nm -gU` must list EXACTLY the names in
-     ../SDL/src/dynapi/SDL_dynapi.sym (1303 at this commit: 1302 SDL_* and
+     ../SDL/src/dynapi/SDL_dynapi.sym (1337 at 5b2815e: 1336 SDL_* and
      JNI_OnLoad), none missing, none extra - read at gate time from the
-     vendored source, so it cannot drift. The adopted ppy dylibs match that
+     vendored source, so it cannot drift. The shipped dylibs match that
      list exactly. pins.env's REQUIRED_SYMBOLS sample is checked as well.
 
   3. Install name - `otool -D` must say @rpath/libSDL3.0.dylib (as built).
@@ -360,7 +360,7 @@ ADOPTING A BUILT BINARY INTO THE PACKAGE
      deployment target, zero unguarded-availability warnings, the smoke-test
      output.
 
-  2. Replace the adopted ppy binary:
+  2. Replace the shipped binary:
 
        cp ../output/<rid>/libSDL3.dylib     ../../native_libraries/<rid>/
        cp ../output/<rid>/LICENSE-SDL3.txt  ../../native_libraries/<rid>/
@@ -371,8 +371,8 @@ ADOPTING A BUILT BINARY INTO THE PACKAGE
 
   3. Rewrite ../../native_libraries/<rid>/libSDL3.dylib.provenance.txt: it
      then says BUILT HERE (by which script, on which Mac, with which
-     toolchain and SDK, hashes, LC_UUID, gate result) instead of ADOPTED FROM
-     ppy - copy the values from BUILD-INFO.txt, as the Linux provenance files
+     toolchain and SDK, hashes, LC_UUID, gate result) for the new
+     build - copy the values from BUILD-INFO.txt, as the Linux provenance files
      do.
 
   4. Do NOT put the .dSYM or the unstripped copy in the package. Their home

@@ -56,6 +56,23 @@ SDL_wgpu.h - its add(...) line in generate_bindings.py is commented out on
 purpose (2026-12-14). The natives are built without SDL_WEBGPU, so its two
 functions could only fail; see MAINTAINER-README.txt. Revisit at SDL 3.6.0.
 
+HAND-WRITTEN FUNCTIONS
+----------------------
+Some SDL functions are excluded from generation by their header's rsp file
+and written by hand in src/CodeBrix.Sdl3/Bindings/, with the signatures
+ClangSharp would generate:
+  SDL_tray.rsp          SDL_CreateTrayWithProperties, SDL_DestroyTray - keep
+                        the tray click callbacks of earlier versions working
+                        (see ADDITIVE-ONLY)
+  SDL_notification.rsp  SDL_RequestNotificationPermission,
+                        SDL_ShowNotificationWithProperties, SDL_ShowNotification,
+                        SDL_RemoveNotification - one signature for every
+                        platform; on Android they run CodeBrix.Sdl3's own .NET
+                        backend, as SDL has none (MAINTAINER-README.txt,
+                        NOTIFICATIONS)
+The friendly overloads of hand-written methods are generated as for any other
+(FriendlyOverloads/SDL_<header>.cs, named after the hand-written file).
+
 ADDITIVE-ONLY
 -------------
 CodeBrix.Sdl3's public C# API only ever grows (Jeremy, 2026-12-14). When a new SDL

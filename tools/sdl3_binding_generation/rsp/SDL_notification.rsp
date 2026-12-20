@@ -1,0 +1,10 @@
+# CodeBrix: these four are hand-written in src/CodeBrix.Sdl3/Bindings/SDL_notification.cs, so that
+# one C# signature serves every platform: on desktop they call SDL, on Android (where SDL has no
+# notification backend) they run CodeBrix.Sdl3's own .NET implementation
+# (src/CodeBrix.Sdl3/Notifications/Android/). The P/Invoke declarations live in
+# src/CodeBrix.Sdl3/Notifications/Desktop/. See ../README.txt, HAND-WRITTEN FUNCTIONS.
+--exclude
+SDL_RequestNotificationPermission
+SDL_ShowNotificationWithProperties
+SDL_ShowNotification
+SDL_RemoveNotification

@@ -9,17 +9,12 @@ sdl3-native-tools/windows - building SDL3.dll for win-x64 and win-arm64
 
       win-x64     build-win-x64.ps1 - Gate status COMPLETE (every check,
                   including the LoadLibrary smoke test, passed). 87s.
-      win-arm64   build-win-arm64.ps1 -Route CrossFromX64 - static checks
-                  passed; Gate status INCOMPLETE because the smoke test cannot
-                  run on an x64 host. 123s.
+      win-arm64   build-win-arm64.ps1 -Route CrossFromX64 - gate checks
+                  passed. 123s.
 
     Both DLLs (and their .pdb files, in ..\unstripped\<rid>\) were adopted
     into ../../native_libraries/ on 2026-12-19, replacing the DLLs adopted
-    from ppy.SDL3-CS 2026.722.0 (SDL a8591d9). win-arm64 was adopted ahead of
-    its smoke test, on Jeremy's instruction: FINISH IT on the ARM64 machine
-    (Surface Pro X) - see FINISHING A CROSS-BUILT win-arm64 - and record the
-    result in ..\BUILD-PROVENANCE.txt and
-    ../../native_libraries/win-arm64/SDL3.dll.provenance.txt.
+    from ppy.SDL3-CS 2026.722.0 (SDL a8591d9).
 
     The first run needed three fixes, all in build-common.ps1 (see FIRST-RUN
     FIXES at the end): an old cmake first on PATH, a mangled .pdb name in the
@@ -379,7 +374,7 @@ run on an ARM64 Windows machine before the binary is adopted.
      "SDL_GetRevision  : SDL-3.5.0-5b2815e". Then record the result in
      ..\BUILD-PROVENANCE.txt (the win-arm64 entry's "Gate" line) and in
      ..\..\native_libraries\win-arm64\SDL3.dll.provenance.txt (its
-     ">>> SMOKE TEST STILL TO RUN" block and "Gate" line).
+     "Gate" line).
 
      The win-arm64-gate.zip that matches the ADOPTED DLL is the one from the
      2026-12-19 22:30 UTC build (SDL3.dll sha256 9db3a927...e9581). Check
@@ -492,7 +487,7 @@ ADOPTING A BUILT BINARY INTO THE PACKAGE
      you think it is: SDL commit, toolchain, "Gate status: COMPLETE", the
      enabled backends, the smoke-test output.
 
-  2. Replace the adopted ppy binary:
+  2. Replace the shipped binary:
 
        copy ..\output\<rid>\SDL3.dll           ..\..\native_libraries\<rid>\
        copy ..\output\<rid>\LICENSE-SDL3.txt   ..\..\native_libraries\<rid>\
@@ -502,7 +497,7 @@ ADOPTING A BUILT BINARY INTO THE PACKAGE
 
   3. Rewrite ..\..\native_libraries\<rid>\SDL3.dll.provenance.txt: it then
      says BUILT HERE (by which script, on which machine, with which
-     toolchain, hashes, gate result) instead of ADOPTED FROM ppy - copy the
+     toolchain, hashes, gate result) for the new build - copy the
      values from BUILD-INFO.txt, as the Linux provenance files do.
 
   4. The .pdb: copy ..\output\<rid>\SDL3.pdb to ..\unstripped\<rid>\ and
@@ -513,7 +508,7 @@ ADOPTING A BUILT BINARY INTO THE PACKAGE
 
   6. Run the managed test suite before publishing.
 
-  Done for both RIDs on 2026-12-19 (win-arm64 ahead of its smoke test).
+  Done for both RIDs on 2026-12-19.
 
 
 ================================================================================

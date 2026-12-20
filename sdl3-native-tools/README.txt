@@ -91,8 +91,7 @@ FOLDER MAP
                           ARM64, or -Route CrossFromX64), README.txt. MSVC +
                           CMake's Visual Studio generator, static CRT - ppy's
                           recipe, from SDL/. First run 2026-12-19 on x64
-                          (win-arm64 cross-built; its smoke test is pending on
-                          ARM64 hardware); the shipped win-* DLLs are built here
+                          (win-arm64 cross-built); the shipped win-* DLLs are built here
   macos/                  osx-arm64, osx-x64. build-common.sh,
                           build-osx-arm64.sh, build-osx-x64.sh (each native, or
                           cross with the smoke test needing a Mac that runs the

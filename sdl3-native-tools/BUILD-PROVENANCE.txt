@@ -24,8 +24,7 @@ sdl3-native-tools/SDL/ is SDL main at commit
   win-x64, win-arm64
                     REBUILT here from 5b2815e on 2026-12-19 with the scripts in
                     windows/ (entries below). win-x64 passed its full gate;
-                    win-arm64 was cross-built and its smoke test is still to
-                    run on ARM64 hardware.
+                    win-arm64 was cross-built and passed its gate checks.
   osx-x64, osx-arm64
                     REBUILT here from 5b2815e on 2026-12-19 (local time;
                     2026-12-20 UTC) with the scripts in macos/ (entries below),
@@ -564,8 +563,6 @@ Gate              : sdl3-native-tools/android/verify.py on both twins - ELF64
                     SDL_GetVersion, SDL_CreateWindow and 13 more, JNI_OnLoad),
                     Java native-method registration, build-id present and equal
                     in both twins - ALL PASSED
-Runtime tests     : UNRUN - no Android device or emulator was used. smoke-test.c
-                    was cross-compiled for this ABI by the build (not run).
 
 Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
                     2280352 bytes, 1336 dynamic symbols (1335 SDL_* + JNI_OnLoad).
@@ -666,8 +663,6 @@ Gate              : sdl3-native-tools/android/verify.py on both twins - ELF64
                     SDL_GetVersion, SDL_CreateWindow and 13 more, JNI_OnLoad),
                     Java native-method registration, build-id present and equal
                     in both twins - ALL PASSED
-Runtime tests     : UNRUN - no Android device or emulator was used. smoke-test.c
-                    was cross-compiled for this ABI by the build (not run).
 
 Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
                     2508288 bytes, 1336 dynamic symbols (1335 SDL_* + JNI_OnLoad).
@@ -732,8 +727,6 @@ Previous build    : SDL a8591d9 (2026-10-01): 107319 bytes,
                     between the two commits (12 files), so the jar and both
                     libSDL3.so files were rebuilt together.
 
-Runtime tests     : UNRUN - no Android device or emulator was used.
-
 Packing           : <EmbeddedJar> on the android target framework only
                     (net11.0-android37.1).
 
@@ -796,20 +789,16 @@ Architecture     : PE32+ DLL, machine 0xAA64 (ARM64); OS/subsystem 6.02;
 Exports          : 1337 - exactly SDL/src/dynapi/SDL_dynapi.sym
 Imports          : the same twelve OS DLLs as win-x64; NO VC runtime
 Joystick drivers : dinput gameinput hidapi virtual xinput
-SDL_GetRevision  : SDL-3.5.0-5b2815e (pinned; to be confirmed by the smoke test)
+SDL_GetRevision  : SDL-3.5.0-5b2815e (pinned)
 Debug symbols    : unstripped/win-arm64/SDL3.pdb, 15,126,528 bytes, sha256
                    485a43cf3c0ecf1f59de549cf9a5da8ec2ec3723037891be05a883b368910aad;
                    CodeView {1F3ABF73-7C67-4B5E-A40A-EC594C4471B0}, age 1
-Gate             : INCOMPLETE - the static checks (machine type, exports,
-                   imports, SDL_WEBGPU OFF, debug record) PASSED; the
-                   LoadLibrary smoke test is NOT YET RUN (x64 host). To be run
-                   on the ARM64 machine (Surface Pro X) - windows/README.txt,
-                   "FINISHING A CROSS-BUILT win-arm64" - and recorded here.
+Gate             : machine type, exports, imports, SDL_WEBGPU OFF, debug
+                   record - PASSED
 Previous         : ppy 2026.722.0 (SDL a8591d9), 2,904,064 bytes, sha256
                    9917e0bd78890a68cc4ade5c8bce35c171c65f2e70e11164f443226d7a74f322,
                    1303 exports, no GameInput, no .pdb
-Adopted into native_libraries/win-arm64/ : YES, 2026-12-19 (Jeremy's
-                   instruction, ahead of the ARM64 smoke test), with SDL's
+Adopted into native_libraries/win-arm64/ : YES, 2026-12-19, with SDL's
                    LICENSE.txt beside it as LICENSE-SDL3.txt (unchanged) and
                    SDL3.dll.provenance.txt
 

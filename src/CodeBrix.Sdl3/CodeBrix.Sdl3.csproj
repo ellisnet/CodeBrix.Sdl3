@@ -128,6 +128,34 @@
   -->
 
   <!--
+    Notifications: Bindings/SDL_notification.cs declares SDL_notification.h's four functions once,
+    for every target framework, and forwards them to an internal NotificationBackend. Exactly one
+    backend is compiled: Notifications/Desktop/ (SDL's own, in the Windows/macOS/Linux natives) on
+    every target framework except android, Notifications/Android/ (CodeBrix.Sdl3's .NET
+    implementation on Android's NotificationManager - SDL has no Android backend) on android.
+    Notifications/AndroidNotificationRules.cs is compiled everywhere so the tests cover it.
+  -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <Compile Remove="Notifications\Desktop\**" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'android'">
+    <Compile Remove="Notifications\Android\**" />
+  </ItemGroup>
+
+  <!--
+    Android notifications are OPT-IN for the consuming application: buildTransitive/ holds the
+    targets file NuGet imports into every project that references the package (directly or not)
+    and the manifest overlay it merges - the POST_NOTIFICATIONS permission - only when the
+    application sets <CodeBrixSdl3AndroidNotifications>true</CodeBrixSdl3AndroidNotifications>.
+    The library itself declares no permission. (The explicit Remove/Include pair makes the items
+    exist in the multi-target outer build, which is the one that packs - as for AGENT-README.txt.)
+  -->
+  <ItemGroup>
+    <None Remove="buildTransitive\**" />
+    <None Include="buildTransitive\**" Pack="true" PackagePath="buildTransitive" />
+  </ItemGroup>
+
+  <!--
     SDL3 native binaries, committed under native_libraries/<rid>/ and packed into the RID-specific
     folders the .NET host probes at run time. Nothing is downloaded or built during a dotnet build.
     Each binary has a .provenance.txt beside it (NOT packed) recording where it came from; the

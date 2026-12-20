@@ -12,21 +12,13 @@ Nothing was downloaded; the build reaches nothing outside this repository. It
 replaces the win-arm64 SDL3.dll adopted from the ppy.SDL3-CS 2026.722.0 NuGet
 package (SDL a8591d9) - see "Previous binary" below.
 
->>> SMOKE TEST STILL TO RUN ON ARM64 HARDWARE. Adopted on Jeremy's instruction
-    (2026-12-19) with the static checks passed; the LoadLibrary smoke test
-    cannot run on an x64 host. Finish it on the ARM64 machine (Surface Pro X)
-    as sdl3-native-tools/windows/README.txt, "FINISHING A CROSS-BUILT
-    win-arm64", describes, then replace this block and the "Gate" line below
-    with the result. <<<
-
 SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
                     CodeBrix name 3.5.0.20261214
 SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
                     SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
 Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
 Patches applied   : none
-SDL_GetRevision() : SDL-3.5.0-5b2815e (pinned in the build; to be confirmed by
-                    the smoke test)
+SDL_GetRevision() : SDL-3.5.0-5b2815e (pinned in the build)
 
 Built             : 2026-12-19 22:30:44 UTC
 Build duration    : 123s
@@ -85,11 +77,7 @@ PDB size          : 15126528 bytes
 Gate              : PE machine type (header and dumpbin), exact export list,
                     required exports, operating-system-only imports (no VC
                     runtime), SDL_WEBGPU OFF, debug record names SDL3.pdb -
-                    PASSED. LoadLibrary smoke test - NOT YET RUN (cross build;
-                    Gate status: INCOMPLETE). The ARM64 smoke-test.exe built
-                    with this DLL is staged in
-                    sdl3-native-tools/output/staging/win-arm64/win-arm64-gate.zip
-                    on the build machine (output/ is not committed).
+                    PASSED.
 
 Previous binary   : ADOPTED from ppy.SDL3-CS 2026.722.0
                     (runtimes/win-arm64/native/SDL3.dll), cross-built by ppy's

@@ -49,7 +49,7 @@ SYM_FILE="$SRC_DIR/src/dynapi/SDL_dynapi.sym"
 LIB_NAME="libSDL3.dylib"                       # the shipped, unversioned name DllImport("SDL3") probes
 # SDL's CMake names the library libSDL3.0.dylib (+ a libSDL3.dylib symlink) and gives it this
 # install name. It is KEPT as built - the same choice the Linux build makes for the SONAME, and
-# what the adopted ppy dylibs carry. .NET loads the file by path, so the id is never consulted.
+# what the earlier ppy dylibs carried. .NET loads the file by path, so the id is never consulted.
 EXPECTED_INSTALL_NAME="@rpath/libSDL3.0.dylib"
 
 # ----------------------------------------------------------------------------------------------

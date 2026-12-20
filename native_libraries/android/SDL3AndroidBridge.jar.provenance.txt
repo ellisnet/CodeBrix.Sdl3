@@ -48,8 +48,6 @@ Previous build    : SDL a8591d9 (2026-10-01): 107319 bytes,
                     between the two commits (12 files), so the jar and both
                     libSDL3.so files were rebuilt together.
 
-Runtime tests     : UNRUN - no Android device or emulator was used.
-
 Packing           : <EmbeddedJar> on the android target framework only
                     (net11.0-android37.1).
 

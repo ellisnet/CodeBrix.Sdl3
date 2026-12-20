@@ -84,8 +84,6 @@ Gate              : sdl3-native-tools/android/verify.py on both twins - ELF64
                     SDL_GetVersion, SDL_CreateWindow and 13 more, JNI_OnLoad),
                     Java native-method registration, build-id present and equal
                     in both twins - ALL PASSED
-Runtime tests     : UNRUN - no Android device or emulator was used. smoke-test.c
-                    was cross-compiled for this ABI by the build (not run).
 
 Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
                     2508288 bytes, 1336 dynamic symbols (1335 SDL_* + JNI_OnLoad).

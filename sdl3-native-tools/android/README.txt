@@ -141,14 +141,12 @@ To inspect another build (for example a reference library built for API 21):
   python3 verify.py <libSDL3.so> --arch arm64 \
     --toolchain "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin" --expect-api 21
 
-RUNTIME TESTS: UNRUN
---------------------
-No Android device or emulator was used for the shipped files. The gates are
-static. smoke-test is cross-compiled so it can be pushed and run by hand:
+RUNNING THE SMOKE TEST ON A DEVICE
+----------------------------------
+smoke-test is cross-compiled so it can be pushed and run by hand:
   adb -s SERIAL push output/android-arm64/libSDL3.so output/android-arm64/smoke-test /data/local/tmp/
   adb -s SERIAL shell 'cd /data/local/tmp && ./smoke-test ./libSDL3.so'
-SDL_GetVersion, the revision and the driver lists should work (not yet tried
-on a device). SDL's video
+SDL_GetVersion, the revision and the driver lists should work. SDL's video
 subsystem on Android normally runs inside an SDLActivity (JNI), so a bare
 executable's dummy-driver window step may not be representative - the real
 test is an app that uses the jar and the library together.

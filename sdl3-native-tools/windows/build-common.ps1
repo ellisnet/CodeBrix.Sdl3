@@ -417,8 +417,8 @@ function Invoke-SdlBuild {
 # ---------------------------------------------------------------------------------------------
 
 # Every name SDL exports, from SDL's own export list (the version script SDL uses on ELF
-# platforms; the dllexport set on Windows is the same set - ppy's DLLs export exactly these
-# 1303 names). Read at gate time, so it cannot drift from the vendored commit.
+# platforms; the dllexport set on Windows is the same set - 1337 names at 5b2815e, 1303 at
+# a8591d9). Read at gate time, so it cannot drift from the vendored commit.
 function Get-SdlExportList {
     param([Parameter(Mandatory)][string] $SymPath)
     $names = foreach ($line in Get-Content -LiteralPath $SymPath) {

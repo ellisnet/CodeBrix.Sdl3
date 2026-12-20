@@ -1,0 +1,20 @@
+<Project>
+
+  <!--
+    CodeBrix.Sdl3 on Android: notifications are OPT-IN.
+
+    An Android application that shows notifications (SDL_ShowNotification and friends) sets
+
+        <CodeBrixSdl3AndroidNotifications>true</CodeBrixSdl3AndroidNotifications>
+
+    in its project file. This file then merges CodeBrix.Sdl3.Notifications.AndroidManifest.xml -
+    the android.permission.POST_NOTIFICATIONS declaration - into the application's manifest. Without
+    the property nothing is added, and the notification functions fail with an SDL_GetError message
+    that names this property. Declaring the permission in the application's own AndroidManifest.xml
+    works the same way. Nothing here affects any other platform.
+  -->
+  <ItemGroup Condition="'$(CodeBrixSdl3AndroidNotifications)' == 'true' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <AndroidManifestOverlay Include="$(MSBuildThisFileDirectory)CodeBrix.Sdl3.Notifications.AndroidManifest.xml" />
+  </ItemGroup>
+
+</Project>

@@ -237,6 +237,103 @@ nothing about any graphics API, and creates nothing:
     WHAT THIS PACKAGE DOES NOT DO); a WebGPU library takes these handles instead.
 
 
+NOTIFICATIONS (ONE API, EVERY PLATFORM)
+=======================================
+SDL's system notifications (SDL_notification.h) work on every platform this
+package ships for, with the SAME C# code: Windows toasts, the macOS
+notification centre, Linux desktop notifications (freedesktop D-Bus, or the
+desktop portal inside Flatpak/Snap) and Android status-bar notifications.
+Desktop uses SDL's own backends; SDL has none for Android, so on Android
+CodeBrix.Sdl3 implements the same four functions itself, in .NET. Write the
+code once and do not branch on the operating system:
+
+    SDL_SetAppMetadata("My App", "1.0", "com.example.myapp"); // before SDL_Init
+    SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO);
+
+    SDL_RequestNotificationPermission();   // once, early; asks the user where the OS requires it
+
+    // Simple: title (required), message, image (SDL_Surface* or null), buttons.
+    uint id = SDL_ShowNotification("Download finished", "report.pdf is ready", null, null, 0);
+    if (id == 0) Log(SDL_GetError());       // 0 = failed; the reason is in SDL_GetError
+
+    // Full: properties (title is required; the rest are optional).
+    var props = SDL_CreateProperties();
+    SDL_SetStringProperty(props, SDL_PROP_NOTIFICATION_TITLE_STRING, "New message");
+    SDL_SetStringProperty(props, SDL_PROP_NOTIFICATION_MESSAGE_STRING, "Lunch at noon?");
+    SDL_SetNumberProperty(props, SDL_PROP_NOTIFICATION_PRIORITY_NUMBER,
+        (long)SDL_NotificationPriority.SDL_NOTIFICATION_PRIORITY_HIGH);
+    SDL_SetStringProperty(props, SDL_PROP_NOTIFICATION_SOUND_STRING, "default"); // or "silent"
+    var actions = stackalloc SDL_NotificationAction[2];     // buttons
+    actions[0].button.type = SDL_NotificationActionType.SDL_NOTIFICATION_ACTION_TYPE_BUTTON;
+    actions[0].button.action_id = yesId;      // byte* UTF-8, e.g. from "yes"u8 pinned
+    actions[0].button.action_label = yesLabel;
+    // ... actions[1] likewise ...
+    SDL_SetPointerProperty(props, SDL_PROP_NOTIFICATION_ACTIONS_POINTER, (IntPtr)actions);
+    SDL_SetNumberProperty(props, SDL_PROP_NOTIFICATION_ACTION_COUNT_NUMBER, 2);
+    uint id2 = SDL_ShowNotificationWithProperties(props);
+    SDL_DestroyProperties(props);
+
+    SDL_RemoveNotification(id2);            // take it down again
+
+The user's response arrives as an event, on every platform:
+
+    case SDL_EventType.SDL_EVENT_NOTIFICATION_ACTION_INVOKED:
+        uint which = e.notification.which;                       // the ID shown
+        string? action = PtrToStringUTF8(e.notification.action_id);
+        // action is the button's action_id, or "default" when the
+        // notification itself was clicked/tapped. Never use "default" as
+        // a button's action_id.
+
+  - Nothing about how the notification is drawn is in your hands: the system
+    decides, and the user may silence or disable notifications. A non-zero ID
+    means the request was accepted, not that the user saw it.
+  - Other properties: SDL_PROP_NOTIFICATION_REPLACES_NUMBER (an earlier ID to
+    replace), SDL_PROP_NOTIFICATION_TRANSIENT_BOOLEAN (do not keep it in the
+    notification centre), SDL_PROP_NOTIFICATION_IMAGE_POINTER (SDL_Surface*).
+    The global SDL_PROP_GLOBAL_NOTIFICATION_HEADER_ICON_STRING (set on
+    SDL_GetGlobalProperties() before the first notification) names the app's
+    notification icon: a .png path on Windows and Linux, a drawable resource
+    name on Android.
+  - The strings and the actions array only need to live for the call.
+
+What differs per platform is SETUP, not code:
+  - Windows 10 or later. SDL registers the app under SDL_SetAppMetadata's
+    identifier and name - set them, or the toast shows a generic name.
+  - macOS: only from an application BUNDLE (.app). A plain executable gets
+    0 and "macOS notifications not supported outside an application bundle".
+  - Linux: a notification server on the session D-Bus (every desktop has
+    one). SDL_SetAppMetadata's name is shown; with no .desktop file for the
+    identifier, also set the header icon.
+  - Android: notifications are OPT-IN, because they need a permission in
+    the app's manifest. An app that shows notifications sets, in its
+    project file:
+
+        <PropertyGroup>
+          <CodeBrixSdl3AndroidNotifications>true</CodeBrixSdl3AndroidNotifications>
+        </PropertyGroup>
+
+    and the package adds android.permission.POST_NOTIFICATIONS to the app's
+    manifest (declaring that permission in the app's own AndroidManifest.xml
+    works too). Without it, no permission is added and every notification
+    call fails, with SDL_GetError naming the property. Then call
+    SDL_RequestNotificationPermission (it shows Android's dialog through
+    the SDLActivity); until the user allows it, showing fails with the reason
+    in SDL_GetError. Android-specific behaviour, all automatic:
+      * at most 3 buttons are shown; a button press also dismisses the
+        notification; tapping the notification brings the app to the front
+        and reports "default";
+      * priority and sound become notification CHANNELS (Low / Normal /
+        Important / Critical, plus silent and custom-sound variants), which the
+        user can adjust in the app's notification settings; a custom sound is
+        a res/raw resource name ("chime" or "chime.ogg") or a content:// or
+        android.resource:// URI;
+      * transient notifications are removed after 10 seconds;
+      * the small status-bar icon is the header icon resource if set, otherwise
+        the app's launcher icon;
+      * events arrive only for notifications the running process showed (after
+        the app was killed, a tap still opens the app but reports nothing).
+
+
 APPLICATION HOSTS: BUILD ON SDL'S MAIN CALLBACKS (STRONGLY RECOMMENDED)
 =========================================================================
 If you are building a HOST - anything that owns the application's windows and
@@ -599,6 +696,10 @@ COMMON PITFALLS TO AVOID
     failure with a message in SDL_GetError(), never an exception.
   - Android: an activity that is not an SDLActivity (or that does not
     override GetLibraries to include "SDL3") leaves SDL uninitialized.
+  - Android: notifications without <CodeBrixSdl3AndroidNotifications>true
+    </CodeBrixSdl3AndroidNotifications> in the app's project file (or the
+    POST_NOTIFICATIONS permission in its manifest) - every notification call
+    fails, and SDL_GetError says so.
   - Running on a runtime identifier that is not listed above (win-x86,
     linux-x86, linux-arm, android-arm/x86, iOS): there is no native library
     for it and the first call throws DllNotFoundException.
@@ -649,6 +750,8 @@ QUICK REFERENCE CARD
     Arrays          using var a = SDL_GetGamepads(); foreach (var id in a)
     Headless        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy")
     Native handles  SDLNativeWindowHandles.FromWindow(window) -> System + HWND/X11/Wayland/...
+    Notifications   SDL_RequestNotificationPermission(); SDL_ShowNotification(title, msg, null, null, 0) - same code on all platforms
+    Android notif.  <CodeBrixSdl3AndroidNotifications>true</CodeBrixSdl3AndroidNotifications> in the app's project file (opt-in)
     App host        SDL_EnterAppMainCallbacks(0, null, &AppInit, &AppIterate, &AppEvent, &AppQuit)
     Live resize     main callbacks, or an event watch on SDL_EVENT_WINDOW_EXPOSED with data1 == 1
     Version         SDL_GetVersion(), SDL_GetRevision(), SDL_VERSION
