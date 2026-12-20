@@ -97,9 +97,10 @@ FOLDER MAP
                           build-osx-arm64.sh, build-osx-x64.sh (each native, or
                           cross with the smoke test needing a Mac that runs the
                           slice), README.txt. cmake + ninja + Xcode CLT; floors
-                          11.0 (arm64) / 10.14 (x64) as ppy. Written 2026-10-01,
-                          UNRUN: the shipped osx-* dylibs are ADOPTED from ppy
-                          2026.722.0
+                          11.0 (arm64) / 10.14.4 (x64). First run 2026-12-19 on
+                          an Apple Silicon Mac (osx-x64 cross-built, smoke-
+                          tested under Rosetta 2); the shipped osx-* dylibs are
+                          built here
 
   unstripped/             COMMITTED. The pre-strip twin of every native built
                           here, one folder per RID, with SHA256SUMS and a
@@ -133,18 +134,18 @@ THE NINE RUNTIME IDENTIFIERS
   linux-riscv64   linux/build.sh riscv64                              libSDL3.so
   win-x64         windows/build-win-x64.ps1                           SDL3.dll
   win-arm64       windows/build-win-arm64.ps1 (CrossFromX64 so far)   SDL3.dll
-  osx-x64         ADOPTED (ppy); rebuild: macos/build-osx-x64.sh      libSDL3.dylib
-  osx-arm64       ADOPTED (ppy); rebuild: macos/build-osx-arm64.sh    libSDL3.dylib
+  osx-x64         macos/build-osx-x64.sh (cross from arm64 so far)    libSDL3.dylib
+  osx-arm64       macos/build-osx-arm64.sh                            libSDL3.dylib
   android-x64     android/build.py --arch x64                         libSDL3.so
   android-arm64   android/build.py --arch arm64                       libSDL3.so
   (android)       android/build-jar.sh                                SDL3AndroidBridge.jar
 
-The three Linux RIDs, the two Android RIDs, the Android bridge jar and (since
-2026-12-19) the two Windows RIDs are BUILT HERE from SDL/. The macOS binaries
-are still ADOPTED from ppy/SDL3-CS 2026.722.0, which built them from the
-previous SDL snapshot, a8591d9 (Jeremy's ruling, 2026-10-01); the scripts that
-rebuild them from SDL/ live in macos/ all the same, so every target can be
-rebuilt from this repository alone.
+Every shipped binary is BUILT HERE from SDL/: the three Linux RIDs, the two
+Android RIDs and the Android bridge jar since 2026-12-14, and the two Windows
+and two macOS RIDs since 2026-12-19. (Until then those four were ADOPTED from
+ppy/SDL3-CS 2026.722.0, built from the previous SDL snapshot, a8591d9 -
+Jeremy's ruling, 2026-10-01.) Every target can be rebuilt from this repository
+alone.
 BUILD-PROVENANCE.txt says, per RID, which route each shipped binary took.
 
 The shipped binaries live in ../native_libraries/<rid>/, each with a
@@ -175,10 +176,10 @@ repository moves to the tagged 3.6.0 when there is one. The C# bindings are
 regenerated against it (../tools/sdl3_binding_generation/) and every native
 is rebuilt from it, so the bindings, this source and every shipped native
 describe one C API. On 2026-12-14 the bindings were regenerated and the Linux
-and Android natives rebuilt from it; the Windows and macOS binaries are still
-the ones adopted from ppy, built from the previous snapshot
-a8591d943b7079b17fdd018dc04ec9c71dc94ae4, until they are rebuilt on Windows
-and macOS machines - BUILD-PROVENANCE.txt says which.
+and Android natives rebuilt from it; on 2026-12-19 the Windows and macOS
+natives were rebuilt from it too, replacing the ones adopted from ppy (built
+from the previous snapshot a8591d943b7079b17fdd018dc04ec9c71dc94ae4) -
+BUILD-PROVENANCE.txt has the record.
 SDL/UPSTREAM.txt explains the choice and records how to verify the snapshot
 against upstream.
 

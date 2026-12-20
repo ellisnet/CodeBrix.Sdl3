@@ -303,15 +303,15 @@ PROVENANCE / VENDORED SOURCES
         SDL.Tests             -> CodeBrix.Sdl3.Tests
     THIRD-PARTY-NOTICES.txt notice 1 lists every file and every change.
   - SDL3 itself: generated bindings derive from its headers; native binaries
-    and the Java bridge are built from (or, for some RIDs, adopted from builds
-    of) the SDL snapshot vendored unmodified in sdl3-native-tools/SDL - since
+    and the Java bridge are all built from the SDL snapshot vendored
+    unmodified in sdl3-native-tools/SDL - since
     2026-12-14 SDL main at commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef,
     CodeBrix name 3.5.0.20261214 (version header 3.5.0); see
     sdl3-native-tools/SDL/UPSTREAM.txt. The bindings are regenerated and
-    the Linux, Android and (since 2026-12-19) Windows natives rebuilt from
-    it; the macOS binaries are still the ones adopted from ppy, built from
-    the previous snapshot a8591d943b7079b17fdd018dc04ec9c71dc94ae4, until
-    they are rebuilt on a macOS machine. Per-binary provenance:
+    the Linux, Android and (since 2026-12-19) Windows and macOS natives
+    rebuilt from it; none of the binaries adopted from ppy (built from the
+    previous snapshot a8591d943b7079b17fdd018dc04ec9c71dc94ae4) ships any
+    more. Per-binary provenance:
     native_libraries/<rid>/*.provenance.txt; the full record and the build
     recipes: sdl3-native-tools/BUILD-PROVENANCE.txt.
     WINDOWS (2026-12-19): sdl3-native-tools/windows ran for the first time,
@@ -325,6 +325,18 @@ PROVENANCE / VENDORED SOURCES
     FINISHING A CROSS-BUILT win-arm64) and record it in both provenance
     records. The first run's fixes (old cmake on PATH, a mangled .pdb name,
     a dead GameInput option) are listed in that README, FIRST-RUN FIXES.
+    MACOS (2026-12-19): sdl3-native-tools/macos ran for the first time, on
+    an Apple Silicon Mac mini (macOS 27.3, Apple clang 21.0.0, SDK 27.3,
+    cmake 4.5.1, ninja 1.13.2), and both dylibs were ADOPTED into
+    native_libraries/ with their unstripped twins and .dSYM bundles in
+    sdl3-native-tools/unstripped/. Both passed their full gate (osx-x64
+    cross-built and smoke-tested under Rosetta 2). The one first-run fix:
+    the osx-x64 floor is 10.14.4, not ppy's 10.14 - with this SDK a lower
+    floor links CoreMedia as @rpath/libswiftCoreMedia.dylib and the dylib
+    cannot load (sdl3-native-tools/macos/README.txt, THE MINIMUM macOS
+    VERSION). The managed tests (65/65) passed against osx-arm64. Building
+    the whole solution on a Mac needs a JDK 21+ for the android TFM; without
+    one, test with `dotnet test --project tests/CodeBrix.Sdl3.Tests`.
   - Components inside SDL's own source tree that are compiled into the
     natives under their own licenses - HIDAPI (BSD option), yuv2rgb (BSD-3)
     and, on Windows, Microsoft's GameInput loader (MIT):

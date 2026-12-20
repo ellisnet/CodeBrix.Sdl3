@@ -5,13 +5,15 @@
 #
 # Sourced by build-osx-arm64.sh and build-osx-x64.sh; not meant to be run directly.
 #
-#   NEVER YET RUN. Written on Linux on 2026-10-01, modelled on CodeBrix.Ollama's
-#   llama-native-tools/macos/ (which ran for real on an Intel and an Apple Silicon Mac mini) and
+#   Written on Linux on 2026-10-01, modelled on CodeBrix.Ollama's llama-native-tools/macos/
+#   (which ran for real on an Intel and an Apple Silicon Mac mini) and
 #   CodeBrix.VideoPlayback.Dav1d's dav1d-native-tools/macos/. Their run-tested lessons are built
 #   in: the `head -1` SIGPIPE trap, strip -> codesign ordering, measuring size after signing, the
 #   deployment-target stamp CHECKED rather than reported, and the LC_UUID that no two builds
-#   share. Expect to fix something on the first real run; fix it IN THE SCRIPT and record it in
-#   ../BUILD-PROVENANCE.txt, then rewrite the status block of README.txt.
+#   share. FIRST RUN 2026-12-19 on an Apple Silicon Mac mini (macOS 27.3, SDK 27.3): both RIDs
+#   passed the full gate and were adopted; the one fix was the osx-x64 floor (MACOS_MIN_X64,
+#   below). A fix found on a later run goes IN THE SCRIPT and into ../BUILD-PROVENANCE.txt and
+#   the status block of README.txt.
 #
 # Everything it needs is in this repository: ../SDL (the vendored, unmodified SDL snapshot),
 # ../patches (empty), ../smoke-test.c, and ../linux/pins.env (the version pins shared by every
@@ -67,15 +69,20 @@ EXPECTED_INSTALL_NAME="@rpath/libSDL3.0.dylib"
 SDL_CMAKE_OPTIONS_MACOS="-DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_FRAMEWORK=OFF -DSDL_RPATH=OFF -DSDL_WEBGPU=OFF"
 
 # ----------------------------------------------------------------------------------------------
-# Deployment targets - the oldest macOS each slice loads on. ppy's for this SDL commit, kept so a
-# rebuild is a drop-in replacement for the adopted dylibs with no change of floor:
+# Deployment targets - the oldest macOS each slice loads on. ppy's, except where a newer SDK
+# forced a change:
 #   osx-arm64 11.0   the first macOS that exists on Apple Silicon
-#   osx-x64   10.14  ppy's choice; SDL's own docs build with 10.13
+#   osx-x64   10.14.4  ppy used 10.14; raised on the first real run (2026-12-19, SDK 27.3). The
+#                      SDK's CoreMedia.tbd carries "$ld$previous$@rpath/libswiftCoreMedia.dylib$$1
+#                      $10.9$10.14.4$$", so for any floor in [10.9, 10.14.4) ld64 records CoreMedia
+#                      as @rpath/libswiftCoreMedia.dylib - a dependency nothing provides, which
+#                      fails gate check 4 and makes the dylib unloadable. 10.14.4 is the lowest
+#                      floor the rule does not cover. (README.txt, THE MINIMUM macOS VERSION.)
 # Why two floors and not llama's single 13.3: README.txt, THE MINIMUM macOS VERSION. The gate
 # checks both the stamp and that the stamp is real (no unguarded newer-API use).
 # ----------------------------------------------------------------------------------------------
 MACOS_MIN_ARM64="11.0"
-MACOS_MIN_X64="10.14"
+MACOS_MIN_X64="10.14.4"
 
 GATE_FAILED=0
 UNRUN_ONLY=1        # stays 1 while every failure so far is an "unrun" one (see gate_unrun)

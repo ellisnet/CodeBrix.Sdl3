@@ -231,10 +231,11 @@ repository.
      on 2026-12-19 (sdl3-native-tools/windows; MSVC, static CRT). win-x64
      passed its full verification gate; win-arm64 was cross-built on an x64
      machine and its run-time check on ARM64 hardware is still to be done.
-     osx-x64, osx-arm64: still ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet
-     package (notice 1), which built them from SDL commit a8591d9 with SDL's
-     own CMake build. They are to be replaced by builds from the 5b2815e
-     snapshot made with the scripts in sdl3-native-tools/macos.
+     osx-x64, osx-arm64: built in this repository from the 5b2815e snapshot
+     on 2026-12-19 (sdl3-native-tools/macos; Apple clang, SDL's own CMake
+     build); both passed their full verification gate. They replace the
+     dylibs earlier adopted from the ppy.SDL3-CS 2026.722.0 NuGet package
+     (notice 1).
 
    Note on the zlib license's third condition, which requires that altered
    source versions be plainly marked: the binaries and the jar are built from

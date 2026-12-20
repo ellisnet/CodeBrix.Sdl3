@@ -87,7 +87,8 @@ source, without any other repository:
   windows/        win-x64 / win-arm64 build scripts (MSVC, static CRT)
   macos/          osx-arm64 / osx-x64 build scripts
   patches/        build patches, if any (empty means unmodified source)
-  unstripped/     the pre-strip twins of the Linux binaries + SHA256SUMS
+  unstripped/     the pre-strip twins (Linux, Android, macOS + .dSYM) and
+                  Windows .pdb files of the shipped binaries + SHA256SUMS
   BUILD-PROVENANCE.txt   the full per-RID build record
   README.txt      the folder map, prerequisites and the rebuild policy
 

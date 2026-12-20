@@ -2,25 +2,20 @@
 sdl3-native-tools/macos - building libSDL3.dylib for osx-arm64 and osx-x64
 ================================================================================
 
->>> STATUS: NEVER YET RUN. These scripts were written on Linux on 2026-10-01,
-    modelled on CodeBrix.Ollama's llama-native-tools/macos/ (run for real on an
-    Intel and an Apple Silicon Mac mini, 2026-09-15) and
-    CodeBrix.VideoPlayback.Dav1d's dav1d-native-tools/macos/, and on the recipe
-    ppy/SDL3-CS used for the dylibs that are shipped today. Nothing they do
-    differently from those - SDL's CMake, the export check against SDL's own
-    list, the kept install name, the availability-warning check - has
-    executed. Expect to fix something on the first real run. Fix it IN THE
-    SCRIPT and commit that; then rewrite this status block and the osx-*
-    sections of ../BUILD-PROVENANCE.txt with what the run established.
+>>> STATUS (2026-12-19): RUN FOR REAL, AND ADOPTED.
+    First run on an Apple Silicon Mac mini (M2 Pro, macOS 27.3, Apple clang
+    21.0.0, macOS SDK 27.3, cmake 4.5.1, ninja 1.13.2). Both scripts ran on
+    that one Mac: osx-arm64 natively, osx-x64 cross-built and smoke-tested
+    under Rosetta 2. Both passed every gate check ("Gate status: COMPLETE")
+    and both dylibs were ADOPTED into ../../native_libraries/<rid>/, with
+    their unstripped twins and .dSYM bundles in ../unstripped/<rid>/. They
+    replace the dylibs adopted from ppy.SDL3-CS 2026.722.0 (SDL a8591d9).
+    Timings: about 33 seconds per slice.
 
-    WHAT SHIPS TODAY: the osx-arm64 and osx-x64 libSDL3.dylib in
-    ../../native_libraries/<rid>/ were NOT built by these scripts. They are
-    ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet package, which built them from
-    the previous SDL snapshot, a8591d9 - ../SDL is now 5b2815e (3.5.0.20261214),
-    so they are due for a rebuild (Jeremy's ruling, 2026-10-01); each has a
-    libSDL3.dylib.provenance.txt beside it. These scripts exist so that both
-    RIDs can be rebuilt from this repository alone. Run them when convenient;
-    adopt a result only if its gate passes. <<<
+    THE ONE FIRST-RUN FIX: the osx-x64 floor is 10.14.4, not ppy's 10.14.
+    With the macOS 27.3 SDK a 10.14 build links CoreMedia as
+    @rpath/libswiftCoreMedia.dylib and cannot load - see THE MINIMUM macOS
+    VERSION below. Otherwise the scripts ran as written. <<<
 
 WHAT THIS IS
 --------------------------------------------------------------------------------
@@ -93,7 +88,7 @@ USAGE
   could not run (a cross build whose target cannot execute here); read the
   summary at the end, and "Gate status" in BUILD-INFO.txt.
 
-  Timings: unknown until the first run.
+  Timings: about 33 seconds per slice on an M2 Pro Mac mini (2026-12-19).
 
   Output, git-ignored:
     ../output/<rid>/libSDL3.dylib             the file the package ships
@@ -144,7 +139,7 @@ builds it, @rpath/libSDL3.0.dylib, exactly as in ppy's files.
 
 
 ================================================================================
-THE MINIMUM macOS VERSION - 11.0 FOR arm64, 10.14 FOR x64, AND WHY TWO FLOORS
+THE MINIMUM macOS VERSION - 11.0 FOR arm64, 10.14.4 FOR x64, AND WHY TWO FLOORS
 ================================================================================
 A Mach-O binary records the oldest macOS it will run on. With no explicit
 deployment target, clang stamps in the version of the machine doing the
@@ -154,9 +149,23 @@ gate CHECKS the built file carries it (otool -l, LC_BUILD_VERSION minos).
 
 THE CHOICE. The floors are ppy's for this SDL commit - 11.0 for arm64 (the
 first macOS that exists on Apple Silicon) and 10.14 for x64 - which are what
-the adopted dylibs carry (read from them: minos 11.0 / 10.14, SDK 26.5). A
-rebuild is therefore a drop-in replacement with no change of floor, which is
-the point of these scripts while the ppy binaries are what ships.
+the ppy dylibs carried (minos 11.0 / 10.14, SDK 26.5). arm64 keeps 11.0.
+
+x64 IS 10.14.4, NOT 10.14 (first run, 2026-12-19). The macOS 27.3 SDK's
+CoreMedia.tbd carries the linker directive
+
+    $ld$previous$@rpath/libswiftCoreMedia.dylib$$1$10.9$10.14.4$$
+
+which tells ld64 that, for a deployment target in [10.9, 10.14.4), CoreMedia's
+install name was @rpath/libswiftCoreMedia.dylib. So a 10.14 build records that
+as its CoreMedia dependency - a library nothing provides. The first osx-x64
+build failed gate check 4 (non-system dependency) and the smoke test (dlopen:
+"Library not loaded: @rpath/libswiftCoreMedia.dylib"). 10.14.4 is the lowest
+floor the directive does not cover, and costs only macOS 10.14.0-10.14.3,
+which no .NET runs on. arm64 (11.0) is outside the range. If a future SDK
+moves the range, the gate will say so the same way; check with
+    grep -o '\$ld\$previous\$@rpath[^,]*' \
+        "$(xcrun --show-sdk-path)/System/Library/Frameworks/CoreMedia.framework/CoreMedia.tbd"
 
 WHY NOT llama-native-tools' SINGLE 13.3 FLOOR. llama raised both slices to
 13.3 because its code calls Accelerate's new-LAPACK interface (macOS 13.3) and
@@ -283,9 +292,11 @@ file:
     dwarfdump --uuid ../unstripped/<rid>/libSDL3.dylib
     dwarfdump --uuid ../unstripped/<rid>/libSDL3.dylib.dSYM
 
-The adopted ppy dylibs' UUIDs are in their provenance files (osx-x64
-CBCA0221-A566-33FB-A7AA-65B184E75B6B, osx-arm64
-4C79C675-BBFD-38C5-865E-8F77C6EC715A); ppy published no dSYM for them.
+The shipped dylibs' UUIDs (built here 2026-12-19) are osx-x64
+EAECADF7-AA60-397D-8957-BBFCF8347FF6 and osx-arm64
+07D6DD83-0E98-3AF1-B8A2-46FEAB06F007. The ppy dylibs they replaced were
+CBCA0221-A566-33FB-A7AA-65B184E75B6B / 4C79C675-BBFD-38C5-865E-8F77C6EC715A
+(ppy published no dSYM for them).
 
 
 ================================================================================
@@ -296,7 +307,7 @@ TROUBLESHOOTING
     on Apple Silicon, /usr/local/bin on Intel.
         eval "$(/opt/homebrew/bin/brew shellenv)"   (or /usr/local/bin/brew)
 
-"minimum macOS is <version>, expected 11.0 / 10.14"
+"minimum macOS is <version>, expected 11.0 / 10.14.4"
     The deployment target did not reach the build. The scripts pass it on
     every run and delete the build directory first, so use the scripts rather
     than configuring cmake by hand. Do NOT relax the check.
@@ -320,6 +331,9 @@ TROUBLESHOOTING
     likely) and linked it. Check cmake-summary.txt for the backend that
     pulled it in and switch that backend off in SDL_CMAKE_OPTIONS_MACOS, or
     configure in a shell without Homebrew's prefixes on the search paths.
+    If the entry is @rpath/libswift<Something>.dylib, it is not Homebrew: the
+    SDK maps that framework to a Swift library below some deployment target
+    (how the x64 floor became 10.14.4 - THE MINIMUM macOS VERSION).
 
 "codesign -v fails"
     The explicit codesign call failed or something modified the file after

@@ -27,13 +27,12 @@ sdl3-native-tools/SDL/ is SDL main at commit
                     win-arm64 was cross-built and its smoke test is still to
                     run on ARM64 hardware.
   osx-x64, osx-arm64
-                    STILL the binaries ADOPTED from ppy/SDL3-CS 2026.722.0,
-                    built from the PREVIOUS snapshot a8591d9. They are rebuilt
-                    from 5b2815e on a macOS machine with the scripts in macos/,
-                    and their entries are rewritten then. Until then those two
-                    entries are an accurate record of the shipped files, not of
-                    the current source - and a package should not be published
-                    with them.
+                    REBUILT here from 5b2815e on 2026-12-19 (local time;
+                    2026-12-20 UTC) with the scripts in macos/ (entries below),
+                    on an Apple Silicon Mac mini. Both passed their full gate
+                    (osx-x64 cross-built and smoke-tested under Rosetta 2).
+
+Every shipped binary now comes from 5b2815e; none is adopted from ppy any more.
 
 NO WEBGPU IN ANY SDL BINARY
 --------------------------------------------------------------------------------
@@ -54,12 +53,12 @@ Common to every entry below
   Source          : sdl3-native-tools/SDL/ - vendored, unmodified upstream snapshot
   SDL commit      : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion
                     that was queued before our warp on macOS", 2026-12-14) for
-                    the entries built here; a8591d943b7079b17fdd018dc04ec9c71dc94ae4
-                    ("Fix #15985", 2026-07-19) for the four ADOPTED ones
+                    every entry (all are built here; the ppy binaries adopted
+                    earlier came from a8591d943b7079b17fdd018dc04ec9c71dc94ae4,
+                    "Fix #15985", 2026-07-19 - see each entry's "Previous")
   SDL version     : 3.5.0 (version header; a development snapshot, NOT a tagged
                     release - see SDL/UPSTREAM.txt)
-  SDL_GetVersion  : 3005000   SDL_GetRevision: SDL-3.5.0-5b2815e (built here),
-                    SDL-3.5.0-a8591d9 (adopted)
+  SDL_GetVersion  : 3005000   SDL_GetRevision: SDL-3.5.0-5b2815e
   Licence         : zlib (SDL/LICENSE.txt, shipped as LICENSE-SDL3.txt beside every
                     binary; see ../THIRD-PARTY-NOTICES.txt)
   Patches applied : NONE. The vendored source is unmodified upstream.
@@ -191,28 +190,38 @@ Windows (the two win-* entries)
 
 macOS (the two osx-* entries)
 --------------------------------------------------------------------------------
-  Route           : ADOPTED, not built here. Both dylibs are the ppy.SDL3-CS
-                    2026.722.0 NuGet package's runtimes/osx-*/native/
-                    libSDL3.dylib, taken from the local NuGet cache (Jeremy's
-                    ruling, 2026-10-01). ppy built them from SDL a8591d9 - the
-                    PREVIOUS snapshot; they are due to be rebuilt from 5b2815e.
-                    Package URL, sha512 and the cache / nupkg-entry /
-                    git-tag identity check: as for Windows above.
-  ppy's recipe    : macos-latest runner (Apple Silicon - so osx-x64 was a cross
-                    build), default Makefile generator,
-                    -DCMAKE_OSX_ARCHITECTURES=x86_64|arm64
-                    -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14|11.0
-                    -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF
-  Rebuild         : macos/build-osx-arm64.sh, macos/build-osx-x64.sh - written
-                    2026-10-01, UNRUN. Same floors as ppy (11.0 / 10.14; the
-                    choice and why it is not llama's single 13.3 are in
-                    macos/README.txt), cmake + ninja, strip -x + ad-hoc sign,
-                    unstripped twin + dSYM kept. See macos/README.txt.
-  Verified        : on Linux only (no Mac involved): Mach-O load commands and
-                    symbol tables read with a python3 standard-library parser;
-                    `file`. NOT executed; codesign/otool/lipo not available.
-  Licences        : binary zlib (SDL); ppy's packaging MIT - no ppy code is in
-                    the dylibs
+  Route           : BUILT HERE from SDL/ (5b2815e) on 2026-12-19 (2026-12-20
+                    UTC) by macos/build-osx-arm64.sh (native) and
+                    macos/build-osx-x64.sh (cross-built for x86_64, smoke test
+                    under Rosetta 2), both on one Mac mini (Apple M2 Pro,
+                    macOS 27.3; Apple clang 21.0.0 (clang-2100.5.3.3), macOS SDK
+                    27.3, cmake 4.5.1 and ninja 1.13.2 from Homebrew). The first
+                    real run of the macOS scripts. They replace the dylibs
+                    adopted from ppy.SDL3-CS 2026.722.0 (SDL a8591d9) on
+                    2026-10-01.
+  Recipe          : ppy's (-DCMAKE_OSX_ARCHITECTURES=<one arch>,
+                    -DCMAKE_OSX_DEPLOYMENT_TARGET, Release, SDL_SHARED=ON,
+                    SDL_STATIC=OFF), plus: ninja; tests, test library and
+                    examples off; SDL_INSTALL=OFF, SDL_FRAMEWORK=OFF,
+                    SDL_RPATH=OFF, SDL_WEBGPU=OFF; SDL_REVISION pinned; -g, then
+                    dsymutil, strip -x and an ad-hoc codesign. The unstripped
+                    twin and the .dSYM bundle are kept in unstripped/<rid>/,
+                    not shipped. No patch. See macos/README.txt.
+  Floors          : osx-arm64 11.0 (as ppy); osx-x64 10.14.4 - RAISED from
+                    ppy's 10.14. The macOS 27.3 SDK's CoreMedia.tbd carries
+                    $ld$previous$@rpath/libswiftCoreMedia.dylib$$1$10.9$10.14.4$$,
+                    so with any floor in [10.9, 10.14.4) ld64 records CoreMedia
+                    as @rpath/libswiftCoreMedia.dylib: the first 10.14 build
+                    failed gate check 4 (non-system dependency) and the smoke
+                    test (dlopen: "Library not loaded"). 10.14.4 is the lowest
+                    floor the rule does not cover. Zero unguarded-availability
+                    warnings at both floors.
+  First-run fixes : only the x64 floor above; the scripts otherwise ran as
+                    written.
+  Not a problem   : CMake's "Manually-specified variables were not used:
+                    CMAKE_CXX_FLAGS" (SDL compiles no C++ on macOS).
+  Licences        : binary zlib (SDL), with HIDAPI (BSD) and yuv2rgb (BSD-3)
+                    inside - THIRD-PARTY-NOTICES.txt notices 2 and 5
 
 ================================================================================
 linux-x64                                   BUILT + PASSED (5b2815e, 2026-12-14)
@@ -805,57 +814,83 @@ Adopted into native_libraries/win-arm64/ : YES, 2026-12-19 (Jeremy's
                    SDL3.dll.provenance.txt
 
 ================================================================================
-osx-x64                                            ADOPTED (ppy 2026.722.0)
+osx-x64                                          BUILT HERE (2026-12-19)
 ================================================================================
-Route            : ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet package - not
-                   built here (yet). See "macOS (the two osx-* entries)" above.
-Path in nupkg    : runtimes/osx-x64/native/libSDL3.dylib
-ppy CI flags     : -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14
-                   (+ Release, SDL_SHARED=ON, SDL_STATIC=OFF)
+Route            : built here - macos/build-osx-x64.sh, cross-compiled for
+                   x86_64 on an Apple Silicon Mac mini and verified under
+                   Rosetta 2 (ppy's route). See "macOS (the two osx-* entries)"
+                   above.
+SDL              : 3.5.0, commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef;
+                   patches: none
+Built            : 2026-12-20 00:35:52 UTC (32s)
+Compiler         : Apple clang 21.0.0 (clang-2100.5.3.3), macOS SDK 27.3
 File             : libSDL3.dylib
-Size             : 3,288,160 bytes
-SHA256           : ef431dae951ff5c4b15fb6a786582cbc4632ce83de2df05b8bedcc264d0ba9de
+Size             : 3,046,656 bytes (stripped + ad-hoc signed)
+SHA256           : 26dc01d8bd48c5328e06de159f37674587fc981186a4863a76acb0d86895fc79
 Architecture     : thin Mach-O 64-bit dylib, x86_64 (not universal)
-Minimum macOS    : 10.14 (LC_BUILD_VERSION minos); SDK 26.5
-LC_UUID          : CBCA0221-A566-33FB-A7AA-65B184E75B6B
+Minimum macOS    : 10.14.4 (LC_BUILD_VERSION minos, checked); SDK 27.3 - raised
+                   from ppy's 10.14, see "Floors" above
+LC_UUID          : EAECADF7-AA60-397D-8957-BBFCF8347FF6 (= unstripped twin = dSYM)
 Install name     : @rpath/libSDL3.0.dylib (501.0.0) - as SDL builds it; shipped
                    as libSDL3.dylib; no LC_RPATH
-Signature        : NONE (x86_64; the linker signs arm64 output only)
-Symbols          : NOT stripped (7538 local symbols); no dSYM published
-Exports          : 1303 - exactly SDL/src/dynapi/SDL_dynapi.sym
+Signature        : ad-hoc, applied after strip; codesign -v passes
+Exports          : 1337 - exactly SDL/src/dynapi/SDL_dynapi.sym
 Dependencies     : libSystem, libobjc + 21 system frameworks (CoreHaptics and
                    UniformTypeIdentifiers weak) - OS only
-SDL_GetRevision  : SDL-3.5.0-a8591d9 (string present in the binary)
-Gate             : static facts above verified on Linux; NOT executed
-Rebuild          : macos/build-osx-x64.sh - written 2026-10-01, UNRUN
-Adopted into native_libraries/osx-x64/ : YES, 2026-10-01, with SDL's LICENSE.txt
-                   beside it as LICENSE-SDL3.txt and libSDL3.dylib.provenance.txt
+Weak imports     : 50; unguarded-availability warnings: 0
+SDL_GetRevision  : SDL-3.5.0-5b2815e (smoke test)
+Debug symbols    : unstripped/osx-x64/libSDL3.dylib, 3,909,648 bytes, sha256
+                   76e91dc5d43bbc5aa5a1bdc1c924645466ca444f0e14a67f6a0b4a6742abce14;
+                   unstripped/osx-x64/libSDL3.dylib.dSYM/ (DWARF sha256
+                   9e4622bc40750f295cfe56c91fb5ab5ac38788a123838901186d2236b4fb351e;
+                   every file in unstripped/SHA256SUMS)
+Gate             : COMPLETE - every check ran and passed, including the dlopen
+                   smoke test under Rosetta 2. (The managed test suite runs
+                   arm64 on this Mac, so it exercised osx-arm64, not this file.)
+Previous         : ppy 2026.722.0 (SDL a8591d9), 3,288,160 bytes, sha256
+                   ef431dae951ff5c4b15fb6a786582cbc4632ce83de2df05b8bedcc264d0ba9de,
+                   LC_UUID CBCA0221-A566-33FB-A7AA-65B184E75B6B, minos 10.14,
+                   1303 exports, not stripped, unsigned, no dSYM
+Adopted into native_libraries/osx-x64/ : YES, 2026-12-19, with SDL's
+                   LICENSE.txt beside it as LICENSE-SDL3.txt (unchanged) and
+                   libSDL3.dylib.provenance.txt
 
 ================================================================================
-osx-arm64                                          ADOPTED (ppy 2026.722.0)
+osx-arm64                                        BUILT HERE (2026-12-19)
 ================================================================================
-Route            : ADOPTED from the ppy.SDL3-CS 2026.722.0 NuGet package - not
-                   built here (yet). See "macOS (the two osx-* entries)" above.
-Path in nupkg    : runtimes/osx-arm64/native/libSDL3.dylib
-ppy CI flags     : -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-                   (+ Release, SDL_SHARED=ON, SDL_STATIC=OFF)
+Route            : built here - macos/build-osx-arm64.sh, native on an Apple
+                   Silicon Mac mini. See "macOS (the two osx-* entries)" above.
+SDL              : 3.5.0, commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef;
+                   patches: none
+Built            : 2026-12-20 00:34:03 UTC (33s)
+Compiler         : Apple clang 21.0.0 (clang-2100.5.3.3), macOS SDK 27.3
 File             : libSDL3.dylib
-Size             : 2,975,904 bytes
-SHA256           : 1889457732d1eb71fbc0dfe0a80727cc2b303310b648dabdcf103e3f37ad47b0
+Size             : 2,681,824 bytes (stripped + ad-hoc signed)
+SHA256           : 89a20ebc4c97a42de0f860bc8af5ff6acd7d89bd996308cbba2763dab1976ff6
 Architecture     : thin Mach-O 64-bit dylib, arm64 (not universal)
-Minimum macOS    : 11.0 (LC_BUILD_VERSION minos); SDK 26.5
-LC_UUID          : 4C79C675-BBFD-38C5-865E-8F77C6EC715A
+Minimum macOS    : 11.0 (LC_BUILD_VERSION minos, checked); SDK 27.3
+LC_UUID          : 07D6DD83-0E98-3AF1-B8A2-46FEAB06F007 (= unstripped twin = dSYM)
 Install name     : @rpath/libSDL3.0.dylib (501.0.0) - as SDL builds it; shipped
                    as libSDL3.dylib; no LC_RPATH
-Signature        : LC_CODE_SIGNATURE present (linker ad-hoc); file byte-identical
-                   to ppy's, so intact - not re-checked with codesign (macOS-only)
-Symbols          : NOT stripped (7901 local symbols); no dSYM published
-Exports          : 1303 - exactly SDL/src/dynapi/SDL_dynapi.sym
+Signature        : ad-hoc, applied after strip; codesign -v passes
+Exports          : 1337 - exactly SDL/src/dynapi/SDL_dynapi.sym
 Dependencies     : the same 23 OS entries as osx-x64 - OS only
-SDL_GetRevision  : SDL-3.5.0-a8591d9 (string present in the binary)
-Gate             : static facts above verified on Linux; NOT executed
-Rebuild          : macos/build-osx-arm64.sh - written 2026-10-01, UNRUN
-Adopted into native_libraries/osx-arm64/ : YES, 2026-10-01, with SDL's
-                   LICENSE.txt beside it as LICENSE-SDL3.txt and
+Weak imports     : 11; unguarded-availability warnings: 0
+SDL_GetRevision  : SDL-3.5.0-5b2815e (smoke test)
+Debug symbols    : unstripped/osx-arm64/libSDL3.dylib, 3,598,960 bytes, sha256
+                   558ef7bcd5fafd6257110e3b907f85d94d404475dc807bc136ecd5a4a2b97a23;
+                   unstripped/osx-arm64/libSDL3.dylib.dSYM/ (DWARF sha256
+                   c4154d97ebf6c4529cc4af6f3c60a6266df9e56a18dc0021dc7d70291f4e6972;
+                   every file in unstripped/SHA256SUMS)
+Gate             : COMPLETE - every check ran and passed, including the dlopen
+                   smoke test on the build machine. Also: the managed test
+                   suite (tests/CodeBrix.Sdl3.Tests, 65/65 passed, none
+                   skipped) against this dylib.
+Previous         : ppy 2026.722.0 (SDL a8591d9), 2,975,904 bytes, sha256
+                   1889457732d1eb71fbc0dfe0a80727cc2b303310b648dabdcf103e3f37ad47b0,
+                   LC_UUID 4C79C675-BBFD-38C5-865E-8F77C6EC715A, minos 11.0,
+                   1303 exports, not stripped, no dSYM
+Adopted into native_libraries/osx-arm64/ : YES, 2026-12-19, with SDL's
+                   LICENSE.txt beside it as LICENSE-SDL3.txt (unchanged) and
                    libSDL3.dylib.provenance.txt
 ================================================================================

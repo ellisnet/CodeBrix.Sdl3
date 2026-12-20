@@ -64,10 +64,11 @@ header 3.5.0) - the commit ppy/SDL3-CS 2026.722.0 pins, copied on 2026-10-01.
 
 On 2026-12-14 the generated bindings in ../../src/CodeBrix.Sdl3/Bindings/ClangSharp/
 were regenerated from this snapshot, and the Linux and Android natives and the
-Android bridge jar in ../../native_libraries/ were rebuilt from it. The four
-Windows and macOS binaries still come from the previous snapshot (adopted from
-ppy) until they are rebuilt on Windows and macOS machines;
-../BUILD-PROVENANCE.txt records which binary came from which commit.
+Android bridge jar in ../../native_libraries/ were rebuilt from it. On
+2026-12-19 the four Windows and macOS binaries, until then adopted from ppy
+(built from the previous snapshot), were rebuilt from it as well, so nothing
+shipped comes from the previous snapshot any more; ../BUILD-PROVENANCE.txt
+records each binary.
 
 HOW THE COPY WAS MADE
 --------------------------------------------------------------------------------

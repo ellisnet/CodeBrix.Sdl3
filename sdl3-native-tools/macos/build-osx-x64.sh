@@ -3,9 +3,10 @@
 # build-osx-x64.sh - build libSDL3.dylib for the osx-x64 runtime identifier
 # ==============================================================================================
 #
-#   NEVER YET RUN. Written on Linux on 2026-10-01. Expect to fix something on the first real
-#   run; fix it IN THE SCRIPT (or build-common.sh) and record it in ../BUILD-PROVENANCE.txt.
-#   Then rewrite this header and README.txt's status block with what the run established.
+#   Written on Linux on 2026-10-01; first run 2026-12-19, cross-built on an Apple Silicon Mac
+#   mini (macOS 27.3, SDK 27.3) and verified under Rosetta 2: passed the full gate once the floor
+#   was raised to 10.14.4 (below), and its dylib is the one shipped. A fix found on a later run
+#   goes IN THE SCRIPT (or build-common.sh) and into ../BUILD-PROVENANCE.txt and README.txt.
 #
 # USAGE
 #     cd sdl3-native-tools/macos
@@ -19,7 +20,9 @@
 #     is reported as a FAILURE rather than skipped quietly:
 #         softwareupdate --install-rosetta
 #
-# Deployment target 10.14 (MACOS_MIN_X64 in build-common.sh) - what the adopted ppy dylib carries.
+# Deployment target 10.14.4 (MACOS_MIN_X64 in build-common.sh) - ppy used 10.14, but with the
+# macOS 27.3 SDK a floor below 10.14.4 links CoreMedia as @rpath/libswiftCoreMedia.dylib
+# (README.txt, THE MINIMUM macOS VERSION).
 #
 # The two macOS slices stay TWO SEPARATE THIN DYLIBS in two RID folders, deliberately not a
 # universal binary: runtimes/osx-x64/native/ and runtimes/osx-arm64/native/ each want their own

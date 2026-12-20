@@ -15,10 +15,16 @@ One folder per runtime identifier, mirroring ../../native_libraries/<rid>/:
                           info (both builds compile with -g; strip removes it)
   <rid>/SDL3.pdb          the Windows debug symbols of the shipped SDL3.dll
                           (MSVC /Z7 + /DEBUG; the DLL itself carries none)
+  <rid>/libSDL3.dylib     the pre-strip Mach-O (macOS), with its local symbols
+                          and the debug map
+  <rid>/libSDL3.dylib.dSYM/
+                          the macOS debug-symbol bundle (dsymutil of the
+                          unstripped dylib); every file of it is listed in
+                          SHA256SUMS
 
 The twins are stored RAW, not compressed: the Linux ones are 20-25 MB, the
-Android ones about 11 MB and the Windows .pdb files about 15 MB, well under
-GitHub's per-file limit.
+Android ones about 11 MB, the Windows .pdb files about 15 MB and each macOS
+folder (dylib + .dSYM) about 15 MB, well under GitHub's per-file limit.
 
 Verify any file two ways:
 
@@ -31,6 +37,9 @@ Verify any file two ways:
      (readelf may also print "Gap in build notes" and exit 1 - harmless, see
      ../linux/README.txt, TROUBLESHOOTING. For Android, the NDK's
      llvm-readelf -n works as well as binutils readelf -n.)
+     For macOS, the three LC_UUIDs must be equal:
+        dwarfdump --uuid ../../native_libraries/<rid>/libSDL3.dylib \
+                         <rid>/libSDL3.dylib <rid>/libSDL3.dylib.dSYM
      For Windows, the .pdb's GUID and age must equal the DLL's CodeView
      record:
         dumpbin /headers ../../native_libraries/<rid>/SDL3.dll   (look for
@@ -50,13 +59,10 @@ SDL 5b2815e, built 2026-12-14):
   win-x64        {AE25F59A-CE89-4FD0-AC46-0D88073187B5}, 1   (verified 2026-12-19)
   win-arm64      {1F3ABF73-7C67-4B5E-A40A-EC594C4471B0}, 1   (verified 2026-12-19)
 
-ADOPTED, NOT BUILT HERE - nothing to store
---------------------------------------------------------------------------------
-The osx-* binaries are still adopted from ppy/SDL3-CS 2026.722.0 (see
-../BUILD-PROVENANCE.txt). Their pre-strip twins were never published, so there
-is nothing to keep here. When they are rebuilt from ../SDL with the scripts in
-../macos, their .dSYM twins land here under the same rule. (The win-* binaries
-were rebuilt on 2026-12-19; their .pdb files are above.)
+  macOS (LC_UUID, equal in the shipped dylib, the twin and the .dSYM; built
+  2026-12-19 from SDL 5b2815e):
+  osx-x64        EAECADF7-AA60-397D-8957-BBFCF8347FF6        (verified 2026-12-19)
+  osx-arm64      07D6DD83-0E98-3AF1-B8A2-46FEAB06F007        (verified 2026-12-19)
 
 THE RULE
 --------------------------------------------------------------------------------

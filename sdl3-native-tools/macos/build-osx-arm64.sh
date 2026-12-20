@@ -3,9 +3,10 @@
 # build-osx-arm64.sh - build libSDL3.dylib for the osx-arm64 runtime identifier
 # ==============================================================================================
 #
-#   NEVER YET RUN. Written on Linux on 2026-10-01. Expect to fix something on the first real
-#   run; fix it IN THE SCRIPT (or build-common.sh) and record it in ../BUILD-PROVENANCE.txt.
-#   Then rewrite this header and README.txt's status block with what the run established.
+#   Written on Linux on 2026-10-01; first run 2026-12-19 natively on an Apple Silicon Mac mini
+#   (macOS 27.3, SDK 27.3): passed the full gate unchanged, and its dylib is the one shipped.
+#   A fix found on a later run goes IN THE SCRIPT (or build-common.sh) and into
+#   ../BUILD-PROVENANCE.txt and README.txt's status block.
 #
 # USAGE
 #     cd sdl3-native-tools/macos
