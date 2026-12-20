@@ -36,8 +36,8 @@ forever). The assembly and namespace are CodeBrix.Sdl3.
 
 NuGet dependencies: none.
 
-License: MIT AND Zlib (the managed bindings are MIT; SDL3 itself, the native
-binaries and the code generated from its headers are zlib). The package
+License: Zlib AND MIT (SDL3 itself, the native binaries and the code generated
+from its headers are zlib; the managed bindings are MIT). The package
 requires license acceptance.
 
 Requirements:
@@ -759,7 +759,7 @@ QUICK REFERENCE CARD
     Variadics       Windows only - use the non-variadic alternative
 
 Target: .NET 10 or later (net10.0), and net11.0-android37.1 for Android
-License: MIT AND Zlib
+License: Zlib AND MIT
 
 
 ================================================================================

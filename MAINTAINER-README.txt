@@ -17,7 +17,7 @@ This repository produces exactly one NuGet package:
     PackageId:  CodeBrix.Sdl3.ZlibLicenseForever
     Assembly:   CodeBrix.Sdl3 (net10.0 and net11.0-android37.1)
     Project:    src/CodeBrix.Sdl3/CodeBrix.Sdl3.csproj
-    License:    MIT AND Zlib (repository LICENSE: MIT)
+    License:    Zlib AND MIT (repository LICENSE: MIT)
     Consumer documentation: AGENT-README.txt (repo root; packed at the
                             package root)
 
@@ -282,8 +282,10 @@ LICENSE-SDL3.txt, and that a lib/net11.0-android37.1/ folder is present. The
 PackagePath values use forward slashes and no trailing separator (an empty
 path segment can stop NuGet selecting the native).
 
-PackageLicenseExpression is "MIT AND Zlib", PackageRequireLicenseAcceptance is
-true. Jeremy publishes.
+PackageLicenseExpression is "Zlib AND MIT", PackageRequireLicenseAcceptance is
+true. The package Copyright is "Copyright (c) 2026 Jeremy Ellis and
+contributors" alone; the upstream bindings' MIT copyright notice and licence
+text travel in THIRD-PARTY-NOTICES.txt, which is packed. Jeremy publishes.
 
 
 CODING CONVENTIONS

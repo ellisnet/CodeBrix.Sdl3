@@ -83,8 +83,9 @@
     and this repository's LICENSE), while the SDL3 native binaries in runtimes/ - and the binding
     code machine-generated from the SDL headers - are zlib. The suffix tracks the more
     notice-demanding of the incorporated licences, as CodeBrix.Platform.GameEngine.Sdl2 does,
-    so the package is .ZlibLicenseForever and PackageLicenseExpression carries both.
-    The copyright line prepends the upstream bindings' copyright (MIT requires it to travel).
+    so the package is .ZlibLicenseForever and PackageLicenseExpression carries both, zlib first.
+    The Copyright is this project's own line; the upstream bindings' MIT copyright notice and
+    licence text travel in THIRD-PARTY-NOTICES.txt, which is packed.
   -->
   <PropertyGroup>
     <PackageId>CodeBrix.Sdl3.ZlibLicenseForever</PackageId>

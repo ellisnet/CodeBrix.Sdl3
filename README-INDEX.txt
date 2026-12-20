@@ -12,7 +12,7 @@ AGENT-README FILES (consumer documentation, one per NuGet package)
   AGENT-README.txt
       CodeBrix.Sdl3.ZlibLicenseForever - C# bindings for SDL3 with the SDL3
       native libraries for Windows, macOS, Linux and Android included.
-      License: MIT AND Zlib.
+      License: Zlib AND MIT.
 
 MAINTAINER AND EXTRAS
 ---------------------
