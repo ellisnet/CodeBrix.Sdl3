@@ -92,13 +92,13 @@
     <Title>CodeBrix.Sdl3</Title>
     <Authors>Jeremy Ellis</Authors>
     <Description>C# bindings for SDL3 (Simple DirectMedia Layer 3) with the SDL3 native libraries included for Windows, macOS, Linux and Android. Window management, input, gamepads, audio, rendering, GPU and the rest of the SDL3 API from .NET, with friendly string overloads and no NuGet dependencies.</Description>
-    <PackageLicenseExpression>MIT AND Zlib</PackageLicenseExpression>
+    <PackageLicenseExpression>Zlib AND MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/ellisnet/CodeBrix.Sdl3</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ellisnet/CodeBrix.Sdl3</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageIcon>icon-codebrix-128.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Copyright>Copyright (c) 2024 ppy Pty Ltd. Copyright (c) 2026 Jeremy Ellis and contributors</Copyright>
+    <Copyright>Copyright (c) 2026 Jeremy Ellis and contributors</Copyright>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <IsPackable>true</IsPackable>
