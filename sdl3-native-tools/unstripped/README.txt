@@ -55,9 +55,9 @@ Android from SDL 4cca338, built 2026-12-26):
   android-arm64  dbad5c07e0622e795d4a32fc28ff5543aad71f22   (verified 2026-12-26)
   android-x64    0f9e8b854951724af1eba47dea94851ec18f30b8   (verified 2026-12-26)
 
-  Windows (CodeView GUID, age; built 2026-12-19 from SDL 5b2815e):
-  win-x64        {AE25F59A-CE89-4FD0-AC46-0D88073187B5}, 1   (verified 2026-12-19)
-  win-arm64      {1F3ABF73-7C67-4B5E-A40A-EC594C4471B0}, 1   (verified 2026-12-19)
+  Windows (CodeView GUID, age; built 2026-12-26 from SDL 4cca338):
+  win-x64        {52D5DD40-120C-4FA5-BD52-C42C71FEB21F}, 1   (verified 2026-12-26)
+  win-arm64      {D2626C4F-0A4A-4620-8F16-5EEAA5E2B028}, 1   (verified 2026-12-26)
 
   macOS (LC_UUID, equal in the shipped dylib, the twin and the .dSYM; built
   2026-12-19 from SDL 5b2815e):

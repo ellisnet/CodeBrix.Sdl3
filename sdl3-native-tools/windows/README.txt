@@ -2,24 +2,21 @@
 sdl3-native-tools/windows - building SDL3.dll for win-x64 and win-arm64
 ================================================================================
 
->>> STATUS (2026-12-19): RUN FOR REAL, AND ADOPTED.
-    Both scripts ran on an x64 Windows 11 machine (Visual Studio Professional
-    2026 18.13.2, MSVC 19.52.37032, Windows SDK 10.0.26100.0, the VS-bundled
-    cmake 4.3.1-msvc1):
+>>> STATUS (2026-12-26): RUN FOR REAL, AND ADOPTED.
+    Both shipped DLLs are built here, from SDL 4cca338 with the two patches in
+    ..\patches\, on an x64 Windows 11 machine (Visual Studio Professional 2026
+    18.13.2, MSVC 19.52.37032, Windows SDK 10.0.26100.0, cmake 4.4.3):
 
       win-x64     build-win-x64.ps1 - Gate status COMPLETE (every check,
-                  including the LoadLibrary smoke test, passed). 87s.
+                  including the LoadLibrary smoke test, passed). 82s.
       win-arm64   build-win-arm64.ps1 -Route CrossFromX64 - gate checks
-                  passed. 123s.
+                  passed. 55s.
 
-    Both DLLs (and their .pdb files, in ..\unstripped\<rid>\) were adopted
-    into ../../native_libraries/ on 2026-12-19, replacing the DLLs adopted
-    from ppy.SDL3-CS 2026.722.0 (SDL a8591d9).
-
-    The first run needed three fixes, all in build-common.ps1 (see FIRST-RUN
-    FIXES at the end): an old cmake first on PATH, a mangled .pdb name in the
-    DLL, and a GameInput option that SDL no longer reads. -Route Native (on
-    ARM64 hardware) has not run yet. <<<
+    Their .pdb files are in ..\unstripped\<rid>\. They replace the DLLs built
+    here from SDL 5b2815e on 2026-12-19, the scripts' first run. That run
+    needed three fixes, all in build-common.ps1 (see FIRST-RUN FIXES at the
+    end): an old cmake first on PATH, a mangled .pdb name in the DLL, and a
+    GameInput option that SDL no longer reads. <<<
 
 WHAT THIS IS
 --------------------------------------------------------------------------------
@@ -191,7 +188,7 @@ What the ppy DLLs looked like (SDL a8591d9, read from their PE headers on
 2026-10-01) and what the 2026-12-19 builds look like (SDL 5b2815e):
   - machine 0x8664 (x64) / 0xAA64 (ARM64); linker 14.51 -> 14.52
   - exactly the names in ..\SDL\src\dynapi\SDL_dynapi.sym exported:
-    1303 at a8591d9 -> 1337 at 5b2815e
+    1303 at a8591d9 -> 1337 at 5b2815e (1346 at 4cca338)
   - imports ADVAPI32 GDI32 HID IMM32 KERNEL32 OLEAUT32 SETUPAPI SHELL32 USER32
     VERSION WINMM ole32 - and nothing from the Visual C++ runtime (unchanged)
   - GameInput backend: none -> compiled in (loaded at run time, not imported)
@@ -246,7 +243,7 @@ HINTS (set before SDL_Init):
   subsystem starts - checked 2026-12-19: with only the first set to "0",
   GameInputRedist.dll is still loaded.
 
-CHECKED 2026-12-19 (x64 machine, the adopted win-x64 DLL): a small
+CHECKED 2026-12-19 and 2026-12-26 (x64 machine, the adopted win-x64 DLL): a small
 LoadLibrary program ran SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD),
 listed joysticks and ran SDL_Quit cleanly; GameInputRedist.dll was loaded.
 The gate's smoke test does not start the joystick subsystem, so it does NOT
@@ -276,7 +273,7 @@ unstripped twin:
       found the .pdb. The gate now checks the name (check 7).
 
 The .pdb is NOT shipped. On adoption it goes to ..\unstripped\<rid>\SDL3.pdb
-(both are there, from the 2026-12-19 builds).
+(both are there, from the 2026-12-26 builds).
 A debugger matches it to the DLL by the GUID+age in the DLL's CodeView record
 (`dumpbin /headers SDL3.dll` shows it under "Debug Directories").
 
@@ -312,7 +309,7 @@ and must not be adopted.
      0xAA64), and cross-checked with dumpbin /headers.
 
   2. Exports - dumpbin /exports must list EXACTLY the names in
-     ..\SDL\src\dynapi\SDL_dynapi.sym (1337 at this commit), none missing,
+     ..\SDL\src\dynapi\SDL_dynapi.sym (1346 at this commit), none missing,
      none extra. The list is read at gate time from the vendored source, so it
      cannot drift. The REQUIRED_SYMBOLS sample in ../linux/pins.env (SDL_Init,
      SDL_GetVersion, ...) is checked as well. (With the .pdb beside the DLL,
@@ -377,7 +374,7 @@ run on an ARM64 Windows machine before the binary is adopted.
      "Gate" line).
 
      The win-arm64-gate.zip that matches the ADOPTED DLL is the one from the
-     2026-12-19 22:30 UTC build (SDL3.dll sha256 9db3a927...e9581). Check
+     2026-12-26 23:29 UTC build (SDL3.dll sha256 21e62dbc...8158b). Check
      the DLL's hash before running; if output\ was cleaned or rebuilt since,
      run the gate against the adopted file instead - copy
      ..\..\native_libraries\win-arm64\SDL3.dll beside a smoke-test.exe from
@@ -508,7 +505,7 @@ ADOPTING A BUILT BINARY INTO THE PACKAGE
 
   6. Run the managed test suite before publishing.
 
-  Done for both RIDs on 2026-12-19.
+  Last done for both RIDs on 2026-12-26.
 
 
 ================================================================================

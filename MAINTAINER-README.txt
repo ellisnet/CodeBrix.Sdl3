@@ -333,13 +333,15 @@ PROVENANCE / VENDORED SOURCES
     below). Which snapshot each binary comes from:
     native_libraries/<rid>/*.provenance.txt; the full record and the build
     recipes: sdl3-native-tools/BUILD-PROVENANCE.txt.
-    WINDOWS (2026-12-19): sdl3-native-tools/windows ran for the first time,
-    on an x64 Windows 11 machine (Visual Studio 2026 18.13, MSVC 19.52, the
-    VS-bundled cmake 4.3.1), and both DLLs were ADOPTED into
+    WINDOWS (2026-12-26): both DLLs were rebuilt from 4cca338 with the
+    patches by sdl3-native-tools/windows, on an x64 Windows 11 machine
+    (Visual Studio 2026 18.13, MSVC 19.52, cmake 4.4.3), and ADOPTED into
     native_libraries/ with their .pdb files in sdl3-native-tools/unstripped/.
-    win-x64 passed its full gate. win-arm64 was cross-built
-    (-Route CrossFromX64) and passed its gate checks. The first run's fixes (old cmake on PATH, a mangled .pdb name,
-    a dead GameInput option) are listed in that README, FIRST-RUN FIXES.
+    win-x64 passed its full gate and the managed tests (115/115). win-arm64
+    was cross-built (-Route CrossFromX64) and passed its gate checks. The
+    fixes from the scripts' first run (2026-12-19: old cmake on PATH, a
+    mangled .pdb name, a dead GameInput option) are listed in that README,
+    FIRST-RUN FIXES.
     MACOS (2026-12-19): sdl3-native-tools/macos ran for the first time, on
     an Apple Silicon Mac mini (macOS 27.3, Apple clang 21.0.0, SDK 27.3,
     cmake 4.5.1, ninja 1.13.2), and both dylibs were ADOPTED into

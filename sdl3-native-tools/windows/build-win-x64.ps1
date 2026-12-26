@@ -2,8 +2,8 @@
 # build-win-x64.ps1 - build SDL3.dll for the win-x64 runtime identifier
 # =============================================================================================
 #
-#   RUN FOR REAL on 2026-12-19 (x64 Windows 11, Visual Studio 2026 18.13, MSVC 19.52, the
-#   VS-bundled cmake 4.3.1): full gate passed; the result is the adopted win-x64 SDL3.dll.
+#   LAST RUN on 2026-12-26 (x64 Windows 11, Visual Studio 2026 18.13, MSVC 19.52, cmake 4.4.3):
+#   full gate passed; the result is the adopted win-x64 SDL3.dll.
 #   ..\BUILD-PROVENANCE.txt has the record.
 #
 # USAGE (from any PowerShell prompt - the script sets up the compiler environment itself):

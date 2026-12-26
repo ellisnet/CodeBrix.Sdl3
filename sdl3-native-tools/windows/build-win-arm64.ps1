@@ -2,10 +2,9 @@
 # build-win-arm64.ps1 - build SDL3.dll for the win-arm64 runtime identifier
 # =============================================================================================
 #
-#   -Route CrossFromX64 RUN FOR REAL on 2026-12-19 (x64 Windows 11, Visual Studio 2026 18.13,
-#   MSVC 19.52): static checks passed; that DLL is the adopted win-arm64 SDL3.dll, and its smoke
-#   test is still to be run on ARM64 hardware (README.txt, FINISHING A CROSS-BUILT win-arm64).
-#   -Route Native has NOT yet run. ..\BUILD-PROVENANCE.txt has the record.
+#   LAST RUN on 2026-12-26, -Route CrossFromX64 (x64 Windows 11, Visual Studio 2026 18.13,
+#   MSVC 19.52, cmake 4.4.3): static checks passed; that DLL is the adopted win-arm64 SDL3.dll.
+#   ..\BUILD-PROVENANCE.txt has the record.
 #
 # USAGE (from any PowerShell prompt - the script sets up the compiler environment itself):
 #

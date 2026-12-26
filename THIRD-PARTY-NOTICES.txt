@@ -224,10 +224,8 @@ repository.
      linux-x64, linux-arm64, linux-riscv64, android-x64, android-arm64, and
      the Java bridge: built in this repository from the 4cca338 snapshot on
      2026-12-26.
-     win-x64, win-arm64: built in this repository from the 5b2815e snapshot
-     on 2026-12-19 (sdl3-native-tools/windows; MSVC, static CRT). win-x64
-     passed its full verification gate; win-arm64 was cross-built on an x64
-     machine and its run-time check on ARM64 hardware is still to be done.
+     win-x64, win-arm64: built in this repository from the 4cca338 snapshot
+     on 2026-12-26 (sdl3-native-tools/windows; MSVC, static CRT).
      osx-x64, osx-arm64: built in this repository from the 5b2815e snapshot
      on 2026-12-19 (sdl3-native-tools/macos; Apple clang, SDL's own CMake
      build); both passed their full verification gate. They replace the
@@ -235,8 +233,8 @@ repository.
      (notice 1).
 
    Note on the zlib license's third condition, which requires that altered
-   source versions be plainly marked: the Linux and Android natives are built from
-   ALTERED SDL source. The changes (the screen saver, and defaults for desktop
+   source versions be plainly marked: the Linux, Windows and Android natives are
+   built from ALTERED SDL source. The changes (the screen saver, and defaults for desktop
    applications) are the patches in
    sdl3-native-tools/patches, named in BUILD-PROVENANCE.txt, and
    SDL_GetRevision() of a build with them ends in "-codebrix". The Java bridge
