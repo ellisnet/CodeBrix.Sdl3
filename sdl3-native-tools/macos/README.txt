@@ -2,20 +2,20 @@
 sdl3-native-tools/macos - building libSDL3.dylib for osx-arm64 and osx-x64
 ================================================================================
 
->>> STATUS (2026-12-19): RUN FOR REAL, AND ADOPTED.
-    First run on an Apple Silicon Mac mini (M2 Pro, macOS 27.3, Apple clang
-    21.0.0, macOS SDK 27.3, cmake 4.5.1, ninja 1.13.2). Both scripts ran on
-    that one Mac: osx-arm64 natively, osx-x64 cross-built and smoke-tested
-    under Rosetta 2. Both passed every gate check ("Gate status: COMPLETE")
-    and both dylibs were ADOPTED into ../../native_libraries/<rid>/, with
-    their unstripped twins and .dSYM bundles in ../unstripped/<rid>/. They
-    replace the dylibs adopted from ppy.SDL3-CS 2026.722.0 (SDL a8591d9).
-    Timings: about 33 seconds per slice.
+>>> STATUS (2026-12-26): RUN FOR REAL, AND ADOPTED.
+    Both shipped dylibs are built here, from SDL 4cca338 with the two patches
+    in ../patches/, on one Apple Silicon Mac mini (M2 Pro, macOS 27.3, Apple
+    clang 21.0.0, macOS SDK 27.3, cmake 4.5.1, ninja 1.13.2): osx-arm64
+    natively, osx-x64 cross-built and smoke-tested under Rosetta 2. Both
+    passed every gate check ("Gate status: COMPLETE"). Their unstripped twins
+    and .dSYM bundles are in ../unstripped/<rid>/. They replace the dylibs
+    built here from SDL 5b2815e on 2026-12-19, the scripts' first run.
+    Timings: about 43 seconds per slice with both running at once.
 
     THE ONE FIRST-RUN FIX: the osx-x64 floor is 10.14.4, not ppy's 10.14.
     With the macOS 27.3 SDK a 10.14 build links CoreMedia as
     @rpath/libswiftCoreMedia.dylib and cannot load - see THE MINIMUM macOS
-    VERSION below. Otherwise the scripts ran as written. <<<
+    VERSION below. Otherwise the scripts ran as written, both times. <<<
 
 WHAT THIS IS
 --------------------------------------------------------------------------------
@@ -205,7 +205,7 @@ A build that fails any check exits non-zero and must not be adopted.
      architecture.
 
   2. Exports - `nm -gU` must list EXACTLY the names in
-     ../SDL/src/dynapi/SDL_dynapi.sym (1337 at 5b2815e: 1336 SDL_* and
+     ../SDL/src/dynapi/SDL_dynapi.sym (1346 at 4cca338: 1345 SDL_* and
      JNI_OnLoad), none missing, none extra - read at gate time from the
      vendored source, so it cannot drift. The shipped dylibs match that
      list exactly. pins.env's REQUIRED_SYMBOLS sample is checked as well.
@@ -292,9 +292,10 @@ file:
     dwarfdump --uuid ../unstripped/<rid>/libSDL3.dylib
     dwarfdump --uuid ../unstripped/<rid>/libSDL3.dylib.dSYM
 
-The shipped dylibs' UUIDs (built here 2026-12-19) are osx-x64
-EAECADF7-AA60-397D-8957-BBFCF8347FF6 and osx-arm64
-07D6DD83-0E98-3AF1-B8A2-46FEAB06F007. The ppy dylibs they replaced were
+The shipped dylibs' UUIDs (built here 2026-12-26) are osx-x64
+AB09A7C9-0729-3EBD-B471-D3A174041C53 and osx-arm64
+E980A60A-5C89-3EFA-B452-E638B5FBF087. The ppy dylibs shipped before
+2026-12-19 were
 CBCA0221-A566-33FB-A7AA-65B184E75B6B / 4C79C675-BBFD-38C5-865E-8F77C6EC715A
 (ppy published no dSYM for them).
 
@@ -385,6 +386,8 @@ ADOPTING A BUILT BINARY INTO THE PACKAGE
      status block.
 
   6. Run the managed test suite before publishing.
+
+  Last done for both RIDs on 2026-12-26.
 
 
 ================================================================================

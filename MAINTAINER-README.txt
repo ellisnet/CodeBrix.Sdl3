@@ -342,18 +342,18 @@ PROVENANCE / VENDORED SOURCES
     fixes from the scripts' first run (2026-12-19: old cmake on PATH, a
     mangled .pdb name, a dead GameInput option) are listed in that README,
     FIRST-RUN FIXES.
-    MACOS (2026-12-19): sdl3-native-tools/macos ran for the first time, on
-    an Apple Silicon Mac mini (macOS 27.3, Apple clang 21.0.0, SDK 27.3,
-    cmake 4.5.1, ninja 1.13.2), and both dylibs were ADOPTED into
+    MACOS (2026-12-26): both dylibs were rebuilt from 4cca338 with the patches
+    by sdl3-native-tools/macos, on an Apple Silicon Mac mini (macOS 27.3, Apple
+    clang 21.0.0, SDK 27.3, cmake 4.5.1, ninja 1.13.2), and ADOPTED into
     native_libraries/ with their unstripped twins and .dSYM bundles in
     sdl3-native-tools/unstripped/. Both passed their full gate (osx-x64
-    cross-built and smoke-tested under Rosetta 2). The one first-run fix:
-    the osx-x64 floor is 10.14.4, not ppy's 10.14 - with this SDK a lower
-    floor links CoreMedia as @rpath/libswiftCoreMedia.dylib and the dylib
-    cannot load (sdl3-native-tools/macos/README.txt, THE MINIMUM macOS
-    VERSION). The managed tests (65/65) passed against osx-arm64. Building
-    the whole solution on a Mac needs a JDK 21+ for the android TFM; without
-    one, test with `dotnet test --project tests/CodeBrix.Sdl3.Tests`.
+    cross-built and smoke-tested under Rosetta 2). The one fix from the scripts'
+    first run (2026-12-19): the osx-x64 floor is 10.14.4, not ppy's 10.14 - with
+    this SDK a lower floor links CoreMedia as @rpath/libswiftCoreMedia.dylib and
+    the dylib cannot load (sdl3-native-tools/macos/README.txt, THE MINIMUM macOS
+    VERSION). The managed tests (115/115) passed against osx-arm64. Building the
+    whole solution on a Mac needs a JDK 21+ for the android TFM; without one,
+    test with `dotnet test --project tests/CodeBrix.Sdl3.Tests`.
   - Components inside SDL's own source tree that are compiled into the
     natives under their own licenses - HIDAPI (BSD option), yuv2rgb (BSD-3)
     and, on Windows, Microsoft's GameInput loader (MIT):

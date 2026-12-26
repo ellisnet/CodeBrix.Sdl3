@@ -5,7 +5,8 @@
 #
 #   Written on Linux on 2026-10-01; first run 2026-12-19, cross-built on an Apple Silicon Mac
 #   mini (macOS 27.3, SDK 27.3) and verified under Rosetta 2: passed the full gate once the floor
-#   was raised to 10.14.4 (below), and its dylib is the one shipped. A fix found on a later run
+#   was raised to 10.14.4 (below). LAST RUN 2026-12-26: its dylib is the one
+#   shipped. A fix found on a later run
 #   goes IN THE SCRIPT (or build-common.sh) and into ../BUILD-PROVENANCE.txt and README.txt.
 #
 # USAGE

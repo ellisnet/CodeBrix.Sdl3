@@ -60,9 +60,9 @@ Android from SDL 4cca338, built 2026-12-26):
   win-arm64      {D2626C4F-0A4A-4620-8F16-5EEAA5E2B028}, 1   (verified 2026-12-26)
 
   macOS (LC_UUID, equal in the shipped dylib, the twin and the .dSYM; built
-  2026-12-19 from SDL 5b2815e):
-  osx-x64        EAECADF7-AA60-397D-8957-BBFCF8347FF6        (verified 2026-12-19)
-  osx-arm64      07D6DD83-0E98-3AF1-B8A2-46FEAB06F007        (verified 2026-12-19)
+  2026-12-26 from SDL 4cca338):
+  osx-x64        AB09A7C9-0729-3EBD-B471-D3A174041C53        (verified 2026-12-26)
+  osx-arm64      E980A60A-5C89-3EFA-B452-E638B5FBF087        (verified 2026-12-26)
 
 THE RULE
 --------------------------------------------------------------------------------

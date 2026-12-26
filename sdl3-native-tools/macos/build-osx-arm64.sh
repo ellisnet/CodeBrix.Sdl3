@@ -4,7 +4,8 @@
 # ==============================================================================================
 #
 #   Written on Linux on 2026-10-01; first run 2026-12-19 natively on an Apple Silicon Mac mini
-#   (macOS 27.3, SDK 27.3): passed the full gate unchanged, and its dylib is the one shipped.
+#   (macOS 27.3, SDK 27.3): passed the full gate unchanged. LAST RUN 2026-12-26: its dylib is
+#   the one shipped.
 #   A fix found on a later run goes IN THE SCRIPT (or build-common.sh) and into
 #   ../BUILD-PROVENANCE.txt and README.txt's status block.
 #

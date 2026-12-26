@@ -12,7 +12,8 @@
 #   deployment-target stamp CHECKED rather than reported, and the LC_UUID that no two builds
 #   share. FIRST RUN 2026-12-19 on an Apple Silicon Mac mini (macOS 27.3, SDK 27.3): both RIDs
 #   passed the full gate and were adopted; the one fix was the osx-x64 floor (MACOS_MIN_X64,
-#   below). A fix found on a later run goes IN THE SCRIPT and into ../BUILD-PROVENANCE.txt and
+#   below). LAST RUN 2026-12-26 (SDL 4cca338 + ../patches): no fix needed.
+#   A fix found on a later run goes IN THE SCRIPT and into ../BUILD-PROVENANCE.txt and
 #   the status block of README.txt.
 #
 # Everything it needs is in this repository: ../SDL (the vendored, unmodified SDL snapshot),

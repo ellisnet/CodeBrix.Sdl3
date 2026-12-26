@@ -19,16 +19,9 @@ sdl3-native-tools/SDL/ is SDL main at commit
 3.5.3.20261226, version header 3.5.3 - see SDL/UPSTREAM.txt. The snapshot before
 it was 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef (2026-12-14), 3.5.0.20261214.
 
-  linux-x64, linux-arm64, linux-riscv64, win-x64, win-arm64,
-  android-arm64, android-x64, SDL3AndroidBridge.jar
+  All nine RIDs and SDL3AndroidBridge.jar
                     from 4cca338, built here on 2026-12-26, the libraries with
                     the patches in patches/ (entries below).
-  osx-x64, osx-arm64
-                    STILL from 5b2815e, built here on 2026-12-19, WITHOUT any
-                    patch: they have SDL's own defaults and no legacy switch,
-                    and disable the screen saver at startup. They must be
-                    rebuilt with the scripts in macos/ before the package is
-                    published again.
 
 NO WEBGPU IN ANY SDL BINARY
 --------------------------------------------------------------------------------
@@ -48,19 +41,16 @@ Common to every entry below
 --------------------------------------------------------------------------------
   Source          : sdl3-native-tools/SDL/ - vendored, unmodified upstream snapshot
   SDL commit      : 4cca33892a8d878b8eb1466c22bc71d093a0e18e ("Fixed PlayStation
-                    Vita build", 2026-12-26); the osx-* entries
-                    5b2815e50c4f1f44875cf2eb40d421ca5fe41eef (2026-12-14)
-  SDL version     : 3.5.3 (osx-*: 3.5.0) - version header; a development
-                    snapshot, NOT a tagged release - see SDL/UPSTREAM.txt
+                    Vita build", 2026-12-26)
+  SDL version     : 3.5.3 - version header; a development snapshot,
+                    NOT a tagged release - see SDL/UPSTREAM.txt
   SDL_GetVersion  : 3005003   SDL_GetRevision: SDL-3.5.3-4cca338-codebrix
-                    (osx-*: 3005000, SDL-3.5.0-5b2815e)
   Licence         : zlib (SDL/LICENSE.txt, shipped as LICENSE-SDL3.txt beside every
                     binary; see ../THIRD-PARTY-NOTICES.txt)
   Patches applied : 01-screensaver-opt-in-with-reason.patch and
                     02-desktop-defaults-with-legacy-switch.patch, to a scratch
                     copy (patches/README.txt says what they do and why). The
                     -codebrix at the end of the revision marks a patched build.
-                    osx-*: none yet
   Shipped names   : libSDL3.so / SDL3.dll / libSDL3.dylib - unversioned, because
                     DllImport("SDL3") probes exactly those names
 
@@ -188,15 +178,14 @@ Windows (the two win-* entries)
 
 macOS (the two osx-* entries)
 --------------------------------------------------------------------------------
-  Route           : BUILT HERE from SDL/ (5b2815e) on 2026-12-19 (2026-12-20
-                    UTC) by macos/build-osx-arm64.sh (native) and
+  Route           : BUILT HERE from SDL/ (4cca338) on 2026-12-26 by
+                    macos/build-osx-arm64.sh (native) and
                     macos/build-osx-x64.sh (cross-built for x86_64, smoke test
                     under Rosetta 2), both on one Mac mini (Apple M2 Pro,
                     macOS 27.3; Apple clang 21.0.0 (clang-2100.5.3.3), macOS SDK
-                    27.3, cmake 4.5.1 and ninja 1.13.2 from Homebrew). The first
-                    real run of the macOS scripts. They replace the dylibs
-                    adopted from ppy.SDL3-CS 2026.722.0 (SDL a8591d9) on
-                    2026-10-01.
+                    27.3, cmake 4.5.1 and ninja 1.13.2 from Homebrew). They
+                    replace the dylibs built here from 5b2815e, without
+                    patches, on 2026-12-19 (the scripts' first real run).
   Recipe          : ppy's (-DCMAKE_OSX_ARCHITECTURES=<one arch>,
                     -DCMAKE_OSX_DEPLOYMENT_TARGET, Release, SDL_SHARED=ON,
                     SDL_STATIC=OFF), plus: ninja; tests, test library and
@@ -204,7 +193,7 @@ macOS (the two osx-* entries)
                     SDL_RPATH=OFF, SDL_WEBGPU=OFF; SDL_REVISION pinned; -g, then
                     dsymutil, strip -x and an ad-hoc codesign. The unstripped
                     twin and the .dSYM bundle are kept in unstripped/<rid>/,
-                    not shipped. No patch. See macos/README.txt.
+                    not shipped. See macos/README.txt.
   Floors          : osx-arm64 11.0 (as ppy); osx-x64 10.14.4 - RAISED from
                     ppy's 10.14. The macOS 27.3 SDK's CoreMedia.tbd carries
                     $ld$previous$@rpath/libswiftCoreMedia.dylib$$1$10.9$10.14.4$$,
@@ -214,8 +203,8 @@ macOS (the two osx-* entries)
                     test (dlopen: "Library not loaded"). 10.14.4 is the lowest
                     floor the rule does not cover. Zero unguarded-availability
                     warnings at both floors.
-  First-run fixes : only the x64 floor above; the scripts otherwise ran as
-                    written.
+  Script fixes    : first run (2026-12-19): only the x64 floor above.
+                    2026-12-26: none.
   Not a problem   : CMake's "Manually-specified variables were not used:
                     CMAKE_CXX_FLAGS" (SDL compiles no C++ on macOS).
   Licences        : binary zlib (SDL), with HIDAPI (BSD) and yuv2rgb (BSD-3)
@@ -825,83 +814,96 @@ Adopted into native_libraries/win-arm64/ : YES, 2026-12-26, with SDL's
                    SDL3.dll.provenance.txt
 
 ================================================================================
-osx-x64                                          BUILT HERE (2026-12-19)
+osx-x64                                     BUILT + PASSED (4cca338, 2026-12-26)
 ================================================================================
 Route            : built here - macos/build-osx-x64.sh, cross-compiled for
                    x86_64 on an Apple Silicon Mac mini and verified under
-                   Rosetta 2 (ppy's route). See "macOS (the two osx-* entries)"
-                   above.
-SDL              : 3.5.0, commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef;
-                   patches: none
-Built            : 2026-12-20 00:35:52 UTC (32s)
-Compiler         : Apple clang 21.0.0 (clang-2100.5.3.3), macOS SDK 27.3
+                   Rosetta 2. See "macOS (the two osx-* entries)" above.
+SDL              : 3.5.3, commit 4cca33892a8d878b8eb1466c22bc71d093a0e18e;
+                   patches: 01-screensaver-opt-in-with-reason.patch,
+                   02-desktop-defaults-with-legacy-switch.patch
+Built            : 2026-12-26 23:45:35 UTC (43s)
+Compiler         : Apple clang 21.0.0 (clang-2100.5.3.3), macOS SDK 27.3; no
+                   compiler warnings
 File             : libSDL3.dylib
-Size             : 3,046,656 bytes (stripped + ad-hoc signed)
-SHA256           : 26dc01d8bd48c5328e06de159f37674587fc981186a4863a76acb0d86895fc79
+Size             : 3,093,648 bytes (stripped + ad-hoc signed)
+SHA256           : 100013d9f60edc0bd44c3bec9e3be90e94d518f74a68b63b6d875cd734e7fc12
 Architecture     : thin Mach-O 64-bit dylib, x86_64 (not universal)
-Minimum macOS    : 10.14.4 (LC_BUILD_VERSION minos, checked); SDK 27.3 - raised
-                   from ppy's 10.14, see "Floors" above
-LC_UUID          : EAECADF7-AA60-397D-8957-BBFCF8347FF6 (= unstripped twin = dSYM)
-Install name     : @rpath/libSDL3.0.dylib (501.0.0) - as SDL builds it; shipped
+Minimum macOS    : 10.14.4 (LC_VERSION_MIN_MACOSX, checked); SDK 27.3 - see
+                   "Floors" above
+LC_UUID          : AB09A7C9-0729-3EBD-B471-D3A174041C53 (= unstripped twin = dSYM)
+Install name     : @rpath/libSDL3.0.dylib (504.0.0) - as SDL builds it; shipped
                    as libSDL3.dylib; no LC_RPATH
 Signature        : ad-hoc, applied after strip; codesign -v passes
-Exports          : 1337 - exactly SDL/src/dynapi/SDL_dynapi.sym
+Exports          : 1346 - exactly SDL/src/dynapi/SDL_dynapi.sym
 Dependencies     : libSystem, libobjc + 21 system frameworks (CoreHaptics and
                    UniformTypeIdentifiers weak) - OS only
-Weak imports     : 50; unguarded-availability warnings: 0
-SDL_GetRevision  : SDL-3.5.0-5b2815e (smoke test)
-Debug symbols    : unstripped/osx-x64/libSDL3.dylib, 3,909,648 bytes, sha256
-                   76e91dc5d43bbc5aa5a1bdc1c924645466ca444f0e14a67f6a0b4a6742abce14;
+Weak imports     : 55 (5b2815e: 50; the 5 new ones are Metal counter-sample and
+                   pass-descriptor names behind @available);
+                   unguarded-availability warnings: 0
+SDL_GetRevision  : SDL-3.5.3-4cca338-codebrix (smoke test)
+Debug symbols    : unstripped/osx-x64/libSDL3.dylib, 3,964,216 bytes, sha256
+                   d50c3ffb73df37f5eb6a2b9e8bf57b682105c387698d9238e60172b6906e0ddb;
                    unstripped/osx-x64/libSDL3.dylib.dSYM/ (DWARF sha256
-                   9e4622bc40750f295cfe56c91fb5ab5ac38788a123838901186d2236b4fb351e;
+                   c08c4504a871233717b5642104ec1850c6cc5bb5438b51b8c5b6af007fe76154;
                    every file in unstripped/SHA256SUMS)
 Gate             : COMPLETE - every check ran and passed, including the dlopen
                    smoke test under Rosetta 2. (The managed test suite runs
                    arm64 on this Mac, so it exercised osx-arm64, not this file.)
-Previous         : ppy 2026.722.0 (SDL a8591d9), 3,288,160 bytes, sha256
-                   ef431dae951ff5c4b15fb6a786582cbc4632ce83de2df05b8bedcc264d0ba9de,
-                   LC_UUID CBCA0221-A566-33FB-A7AA-65B184E75B6B, minos 10.14,
-                   1303 exports, not stripped, unsigned, no dSYM
-Adopted into native_libraries/osx-x64/ : YES, 2026-12-19, with SDL's
+                   Also, under Rosetta 2, with the real "cocoa" video driver,
+                   what the patches change on macOS: the screen saver stays enabled
+                   after SDL_Init and is only disabled with a reason, which the
+                   system then lists; the three macOS hint defaults, with the
+                   desktop and the legacy defaults.
+Previous         : SDL 5b2815e (2026-12-19, built here, no patches), 3,046,656
+                   bytes, sha256
+                   26dc01d8bd48c5328e06de159f37674587fc981186a4863a76acb0d86895fc79,
+                   LC_UUID EAECADF7-AA60-397D-8957-BBFCF8347FF6, 1337 exports
+Adopted into native_libraries/osx-x64/ : YES, 2026-12-26, with SDL's
                    LICENSE.txt beside it as LICENSE-SDL3.txt (unchanged) and
                    libSDL3.dylib.provenance.txt
 
 ================================================================================
-osx-arm64                                        BUILT HERE (2026-12-19)
+osx-arm64                                   BUILT + PASSED (4cca338, 2026-12-26)
 ================================================================================
 Route            : built here - macos/build-osx-arm64.sh, native on an Apple
                    Silicon Mac mini. See "macOS (the two osx-* entries)" above.
-SDL              : 3.5.0, commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef;
-                   patches: none
-Built            : 2026-12-20 00:34:03 UTC (33s)
-Compiler         : Apple clang 21.0.0 (clang-2100.5.3.3), macOS SDK 27.3
+SDL              : 3.5.3, commit 4cca33892a8d878b8eb1466c22bc71d093a0e18e;
+                   patches: 01-screensaver-opt-in-with-reason.patch,
+                   02-desktop-defaults-with-legacy-switch.patch
+Built            : 2026-12-26 23:45:35 UTC (42s)
+Compiler         : Apple clang 21.0.0 (clang-2100.5.3.3), macOS SDK 27.3; no
+                   compiler warnings
 File             : libSDL3.dylib
-Size             : 2,681,824 bytes (stripped + ad-hoc signed)
-SHA256           : 89a20ebc4c97a42de0f860bc8af5ff6acd7d89bd996308cbba2763dab1976ff6
+Size             : 2,716,112 bytes (stripped + ad-hoc signed)
+SHA256           : e037c82d3b5beae0c38f1645a9e2f74ed19d2124161068cd47b22a717b985cb2
 Architecture     : thin Mach-O 64-bit dylib, arm64 (not universal)
 Minimum macOS    : 11.0 (LC_BUILD_VERSION minos, checked); SDK 27.3
-LC_UUID          : 07D6DD83-0E98-3AF1-B8A2-46FEAB06F007 (= unstripped twin = dSYM)
-Install name     : @rpath/libSDL3.0.dylib (501.0.0) - as SDL builds it; shipped
+LC_UUID          : E980A60A-5C89-3EFA-B452-E638B5FBF087 (= unstripped twin = dSYM)
+Install name     : @rpath/libSDL3.0.dylib (504.0.0) - as SDL builds it; shipped
                    as libSDL3.dylib; no LC_RPATH
 Signature        : ad-hoc, applied after strip; codesign -v passes
-Exports          : 1337 - exactly SDL/src/dynapi/SDL_dynapi.sym
+Exports          : 1346 - exactly SDL/src/dynapi/SDL_dynapi.sym
 Dependencies     : the same 23 OS entries as osx-x64 - OS only
 Weak imports     : 11; unguarded-availability warnings: 0
-SDL_GetRevision  : SDL-3.5.0-5b2815e (smoke test)
-Debug symbols    : unstripped/osx-arm64/libSDL3.dylib, 3,598,960 bytes, sha256
-                   558ef7bcd5fafd6257110e3b907f85d94d404475dc807bc136ecd5a4a2b97a23;
+SDL_GetRevision  : SDL-3.5.3-4cca338-codebrix (smoke test)
+Debug symbols    : unstripped/osx-arm64/libSDL3.dylib, 3,642,736 bytes, sha256
+                   008bf8a788078e506fe7b77d64eb566e27a2990f2b478c24d988397b32fe3d8b;
                    unstripped/osx-arm64/libSDL3.dylib.dSYM/ (DWARF sha256
-                   c4154d97ebf6c4529cc4af6f3c60a6266df9e56a18dc0021dc7d70291f4e6972;
+                   5df8ba24cff5d1f9d6ce886520941dc0a8698a314145c584c31b385e9d8e68cf;
                    every file in unstripped/SHA256SUMS)
 Gate             : COMPLETE - every check ran and passed, including the dlopen
                    smoke test on the build machine. Also: the managed test
-                   suite (tests/CodeBrix.Sdl3.Tests, 65/65 passed, none
-                   skipped) against this dylib.
-Previous         : ppy 2026.722.0 (SDL a8591d9), 2,975,904 bytes, sha256
-                   1889457732d1eb71fbc0dfe0a80727cc2b303310b648dabdcf103e3f37ad47b0,
-                   LC_UUID 4C79C675-BBFD-38C5-865E-8F77C6EC715A, minos 11.0,
-                   1303 exports, not stripped, no dSYM
-Adopted into native_libraries/osx-arm64/ : YES, 2026-12-19, with SDL's
+                   suite (115/115, Debug and Release) against this dylib; and,
+                   with the real "cocoa" video driver, what the patches change on macOS: the screen saver stays enabled
+                   after SDL_Init and is only disabled with a reason, which the
+                   system then lists; the three macOS hint defaults, with the
+                   desktop and the legacy defaults.
+Previous         : SDL 5b2815e (2026-12-19, built here, no patches), 2,681,824
+                   bytes, sha256
+                   89a20ebc4c97a42de0f860bc8af5ff6acd7d89bd996308cbba2763dab1976ff6,
+                   LC_UUID 07D6DD83-0E98-3AF1-B8A2-46FEAB06F007, 1337 exports
+Adopted into native_libraries/osx-arm64/ : YES, 2026-12-26, with SDL's
                    LICENSE.txt beside it as LICENSE-SDL3.txt (unchanged) and
                    libSDL3.dylib.provenance.txt
 ================================================================================
