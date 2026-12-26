@@ -458,7 +458,7 @@ repository.
                    marked in the files
        License:    MIT, reproduced below
        Applies to: the win-x64 and win-arm64 native libraries (built from the
-                   5b2815e snapshot; SDL compiles the loader into every
+                   4cca338 snapshot; SDL compiles the loader into every
                    Windows build unconditionally at this commit). The
                    ppy-built Windows DLLs shipped before 2026-12-19 did not
                    contain it.
