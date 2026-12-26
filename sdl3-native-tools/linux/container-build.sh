@@ -100,7 +100,7 @@ echo
 
 # ----------------------------------------------------------------------------------------------
 # 2. Source. The vendored tree is copied to scratch and built THERE, so /work/SDL is never
-#    written to and stays a verifiable, unmodified upstream snapshot. Patches (none today) are
+#    written to and stays a verifiable, unmodified upstream snapshot. Patches are
 #    applied to the copy.
 # ----------------------------------------------------------------------------------------------
 echo "--- source ---"

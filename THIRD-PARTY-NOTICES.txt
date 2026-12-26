@@ -175,15 +175,11 @@ repository.
    Project:    Simple DirectMedia Layer
    Author:     Sam Lantinga and contributors
    Source:     https://github.com/libsdl-org/SDL
-   Snapshot:   commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef (SDL main,
-               2026-12-14; version header 3.5.0, a development snapshot;
-               CodeBrix name 3.5.0.20261214), vendored unmodified in
-               sdl3-native-tools/SDL. The previous snapshot was commit
-               a8591d943b7079b17fdd018dc04ec9c71dc94ae4 (2026-07-19). The
-               bindings and the Linux, Android and Windows natives are now
-               made from the new snapshot; the macOS natives are rebuilt from
-               it separately - per-binary provenance names the commit of
-               each
+   Snapshot:   commit 4cca33892a8d878b8eb1466c22bc71d093a0e18e (SDL main,
+               2026-12-26; version header 3.5.3, a development snapshot;
+               CodeBrix name 3.5.3.20261226), vendored unmodified in
+               sdl3-native-tools/SDL. The .provenance.txt beside each binary
+               names the commit it was built from
    License:    zlib
 
    Applies to: CodeBrix.Sdl3
@@ -226,7 +222,8 @@ repository.
    Current provenance of the nine binaries (the per-binary .provenance.txt
    files are authoritative):
      linux-x64, linux-arm64, linux-riscv64, android-x64, android-arm64, and
-     the Java bridge: built in this repository from the 5b2815e snapshot.
+     the Java bridge: built in this repository from the 4cca338 snapshot on
+     2026-12-26.
      win-x64, win-arm64: built in this repository from the 5b2815e snapshot
      on 2026-12-19 (sdl3-native-tools/windows; MSVC, static CRT). win-x64
      passed its full verification gate; win-arm64 was cross-built on an x64
@@ -238,9 +235,12 @@ repository.
      (notice 1).
 
    Note on the zlib license's third condition, which requires that altered
-   source versions be plainly marked: the binaries and the jar are built from
-   UNALTERED SDL source (any patch applied by a build is kept in
-   sdl3-native-tools/patches and named in BUILD-PROVENANCE.txt). The generated
+   source versions be plainly marked: the Linux and Android natives are built from
+   ALTERED SDL source. The changes (the screen saver, and defaults for desktop
+   applications) are the patches in
+   sdl3-native-tools/patches, named in BUILD-PROVENANCE.txt, and
+   SDL_GetRevision() of a build with them ends in "-codebrix". The Java bridge
+   and the vendored snapshot itself are unaltered. The generated
    bindings are a translation of the headers into C#, marked as such by the
    "C# bindings for Simple DirectMedia Layer" line in their header.
 
@@ -369,7 +369,7 @@ repository.
 
    SDL carries these in its own repository, so they are part of the
    unmodified snapshot vendored in sdl3-native-tools/SDL (commit
-   5b2815e50c4f1f44875cf2eb40d421ca5fe41eef) and are compiled into the
+   4cca33892a8d878b8eb1466c22bc71d093a0e18e) and are compiled into the
    native binaries together with SDL's own code. None of them is a separate
    file in the package and none adds a dependency. Their license texts are
    reproduced here because the binaries redistribute them.

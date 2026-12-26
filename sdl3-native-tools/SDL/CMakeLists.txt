@@ -5,7 +5,7 @@ if(NOT DEFINED CMAKE_BUILD_TYPE)
 endif()
 
 # See docs/release_checklist.md
-project(SDL3 LANGUAGES C VERSION "3.5.0")
+project(SDL3 LANGUAGES C VERSION "3.5.3")
 
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
   set(SDL3_MAINPROJECT ON)
@@ -391,7 +391,6 @@ dep_option(SDL_WEBGPU              "Enable experimental WebGPU support" "${SDL_W
 dep_option(SDL_WEBGPU_EMSCRIPTEN   "Allow SDL to automatically link with Emscripten's WebGPU implementation" ON "SDL_WEBGPU;EMSCRIPTEN" OFF)
 dep_option(SDL_RENDER_VULKAN       "Enable the Vulkan render driver" ON "SDL_RENDER;SDL_VULKAN" OFF)
 dep_option(SDL_METAL               "Enable Metal support" ON "APPLE" OFF)
-set_option(SDL_OPENVR              "Use OpenVR video driver" OFF)
 dep_option(SDL_KMSDRM              "Use KMS DRM video driver" ${UNIX_SYS} "SDL_VIDEO" OFF)
 dep_option(SDL_KMSDRM_SHARED       "Dynamically load KMS DRM support" ON "SDL_KMSDRM;SDL_DEPS_SHARED" OFF)
 set_option(SDL_OFFSCREEN           "Use offscreen video driver" ON)
@@ -417,9 +416,9 @@ endif()
 
 set(SDL_VENDOR_INFO "" CACHE STRING "Vendor name and/or version to add to SDL_REVISION")
 
-if(DEFINED CACHE{SDL_SHARED} OR DEFINED CACHE{SDL_STATIC})
-  cmake_dependent_option(SDL_SHARED "Build a shared version of the library" ${SDL_SHARED_DEFAULT} SDL_SHARED_AVAILABLE OFF)
-  cmake_dependent_option(SDL_STATIC "Build a static version of the library" ${SDL_STATIC_DEFAULT} SDL_STATIC_AVAILABLE OFF)
+if(SDL3_MAINPROJECT OR DEFINED CACHE{SDL_SHARED} OR DEFINED CACHE{SDL_STATIC})
+  cmake_dependent_option(SDL_SHARED "Build a shared version of the library" ${SDL_SHARED_DEFAULT} "${SDL_SHARED_AVAILABLE}" OFF)
+  cmake_dependent_option(SDL_STATIC "Build a static version of the library" ${SDL_STATIC_DEFAULT} "${SDL_STATIC_AVAILABLE}" OFF)
 else()
   if(NOT DEFINED SDL_SHARED)
     set(SDL_SHARED ${SDL_SHARED_DEFAULT})
@@ -508,6 +507,8 @@ if(MSVC)
     endforeach(flag_var)
   endif()
 endif()
+
+set(SDL_LINKER_LANGUAGE_CXX FALSE)
 
 if(SDL_SHARED)
   add_library(SDL3-shared SHARED)
@@ -1489,6 +1490,7 @@ endif()
 
 # Platform-specific options and settings
 if(ANDROID)
+  set(SDL_LINKER_LANGUAGE_CXX TRUE)
   list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake/android")
 
   sdl_glob_sources(
@@ -2090,7 +2092,6 @@ elseif(UNIX AND NOT (APPLE OR RISCOS OR HAIKU OR CYGWIN))
     CheckOpenGL()
     CheckOpenGLES()
     CheckWayland()
-    CheckOpenVR()
     CheckVivante()
     CheckVulkan()
     CheckQNXScreen()
@@ -2578,8 +2579,6 @@ elseif(WINDOWS OR CYGWIN)
       "${SDL3_SOURCE_DIR}/src/video/windows/*.cpp"
       "${SDL3_SOURCE_DIR}/src/video/windows/*.h"
     )
-
-    CheckOpenVR()
 
     if(SDL_RENDER_D3D AND HAVE_D3D9_H)
       set(SDL_VIDEO_RENDER_D3D 1)
@@ -3119,6 +3118,7 @@ elseif(APPLE)
   endif()
 
 elseif(HAIKU)
+  set(SDL_LINKER_LANGUAGE_CXX TRUE)
   enable_language(CXX)
   if(SDL_AUDIO)
     set(SDL_AUDIO_DRIVER_HAIKU 1)

@@ -3,10 +3,10 @@
   "api": 33,
   "cmake_minimum": "3.16",
   "ninja_minimum": "1.10",
-  "source_commit": "5b2815e50c4f1f44875cf2eb40d421ca5fe41eef",
-  "sdl_version": "3.5.0",
-  "sdl_version_number": 3005000,
-  "sdl_revision": "SDL-3.5.0-5b2815e",
+  "source_commit": "4cca33892a8d878b8eb1466c22bc71d093a0e18e",
+  "sdl_version": "3.5.3",
+  "sdl_version_number": 3005003,
+  "sdl_revision": "SDL-3.5.3-4cca338-codebrix",
   "abis": {
     "arm64": "arm64-v8a",
     "x64": "x86_64"

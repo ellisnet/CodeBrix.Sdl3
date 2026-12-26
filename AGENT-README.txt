@@ -24,6 +24,115 @@ namespace does not exist in this package. THIRD-PARTY-NOTICES.txt records where
 the binding source came from.
 
 
+################################################################################
+##                                                                            ##
+##   WARNING - GAMES, ANIMATION, VIDEO AND AUDIO ON WINDOWS:                  ##
+##   YOU MUST TURN ON THE 1 ms TIMER YOURSELF. IT IS OFF BY DEFAULT.          ##
+##                                                                            ##
+################################################################################
+
+Plain SDL3 keeps Windows' 1 ms timer on for as long as the application runs.
+CodeBrix.Sdl3 DOES NOT, because it costs laptop battery life while an
+application sits idle. Without it Windows wakes a waiting thread only about
+every 15.6 ms, so a wait of a few milliseconds can last 15 ms or more.
+
+NOTHING FAILS AND NO ERROR IS REPORTED. The motion is just uneven: jerky
+animation, dropped or late video frames, late audio.
+
+Turn it on while something moves or plays, and off again afterwards:
+
+    SDL_SetHint(SDL_HINT_TIMER_RESOLUTION, "1");   // animation / video starts
+    SDL_SetHint(SDL_HINT_TIMER_RESOLUTION, "0");   // idle again
+
+A game that is always drawing sets "1" once, before SDL_Init, and leaves it.
+SDL_Quit forgets the hint: set it again if SDL is started again. The code is the
+same on every platform; only Windows acts on it.
+
+YOU NEED IT if your timing depends on short waits, such as:
+  - SDL_WaitEventTimeout, SDL_AddTimer / SDL_AddTimerNS, or
+    SDL_WaitSemaphoreTimeout and SDL_WaitConditionTimeout, with a few
+    milliseconds;
+  - .NET's Thread.Sleep, Task.Delay, Timer or PeriodicTimer with a few
+    milliseconds: they follow the same Windows timer;
+  - a video or audio library that paces itself with such waits.
+YOU DO NOT NEED IT if you only wait for input (SDL_WaitEvent, main callbacks with
+"waitevent"), or pace frames only with vsync, SDL_Delay or SDL_DelayPrecise,
+which use a precise timer of their own.
+
+
+DEFAULTS THAT DIFFER FROM PLAIN SDL3
+====================================
+SDL's defaults suit games. CodeBrix.Sdl3's suit desktop applications. These are
+ALL the differences; every other SDL default is unchanged:
+
+    WHAT                              CodeBrix.Sdl3          plain SDL3
+    --------------------------------  ---------------------  ------------------
+    Windows 1 ms timer (see above)    off                    always on
+      SDL_HINT_TIMER_RESOLUTION       "0"                    "1"
+    Screen saver when video starts    left alone             disabled
+      SDL_HINT_VIDEO_ALLOW_SCREENSAVER  "1"                  "0"
+    Click that activates a window     reaches the window     is swallowed
+      SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH "1"                  "0"
+    Desktop effects on Linux X11      left on                off for the window
+      SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR "0"        "1"
+    macOS scrolling                   keeps its momentum     no momentum
+      SDL_HINT_MAC_SCROLL_MOMENTUM    "1"                    "0"
+    macOS Ctrl+click                  right click            left click
+      SDL_HINT_MAC_CTRL_CLICK_EMULATE_RIGHT_CLICK "1"        "0"
+    Windows Alt+Space                 opens the window menu  does nothing
+      SDL_HINT_WINDOWS_ENABLE_MENU_MNEMONICS: "0" switches Alt+Space off; "1"
+      switches it on together with the Alt+letter keys of a menu bar
+
+To change ONE, set its hint before SDL_Init:
+
+    SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "0");
+
+To go back to ALL of SDL's own defaults, make one call before SDL_Init:
+
+    SDL3.UseLegacyDefaults();
+
+or, to try it without changing code, set the environment variable
+CODEBRIX_SDL_LEGACY_DEFAULTS=1. Unlike an ordinary hint it stays in force after
+SDL_Quit. A hint the app sets itself wins over both sets of defaults, and an
+environment variable wins over a hint, as always in SDL.
+
+
+THE SCREEN SAVER: SAY WHY
+=========================
+The screen saver (and with it automatic locking and display sleep) is left alone
+until the application asks, and asking takes a REASON. It is what the system
+shows a user who wonders what is keeping the screen on:
+
+    SDL_DisableScreenSaver("Playing a video");     // SDL video must be running
+    ...
+    SDL_EnableScreenSaver();                       // as soon as it is over
+
+There is NO default reason, on any platform. SDL_DisableScreenSaver() without an
+argument works only if SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME is set;
+otherwise it returns false, SDL_GetError() says why, and the screen saver stays
+as it is. The same holds for SDL_HINT_VIDEO_ALLOW_SCREENSAVER = "0" and for
+UseLegacyDefaults(): both disable it when video starts only if that hint is set.
+
+
+OPTIONAL: CLOSE, TOUCH AND PEN BEHAVIOUR FOR UI FRAMEWORKS
+==========================================================
+These keep SDL's defaults, because simple applications rely on them. A UI
+framework usually wants the other setting. Set them before SDL_Init, and only
+together with the code each one calls for:
+
+  SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
+      Closing the last window no longer sends SDL_EVENT_QUIT. YOU MUST handle
+      SDL_EVENT_WINDOW_CLOSE_REQUESTED and end the application yourself, or its
+      close button does nothing.
+  SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+      Touch no longer arrives as mouse events too. YOU MUST handle
+      SDL_EVENT_FINGER_*, or touch does nothing.
+  SDL_SetHint(SDL_HINT_PEN_MOUSE_EVENTS, "0");
+  SDL_SetHint(SDL_HINT_PEN_TOUCH_EVENTS, "0");
+      A pen no longer arrives as mouse or touch events too. YOU MUST handle
+      SDL_EVENT_PEN_*, or the pen does nothing.
+
+
 INSTALLATION
 ============
 PackageId:  CodeBrix.Sdl3.ZlibLicenseForever
@@ -284,6 +393,12 @@ The user's response arrives as an event, on every platform:
         // notification itself was clicked/tapped. Never use "default" as
         // a button's action_id.
 
+    case SDL_EventType.SDL_EVENT_NOTIFICATION_DISMISSED:
+        uint gone = e.notification.which;   // swiped away, timed out, or removed by you
+
+Do not rely on the dismissed event for anything important: no platform promises
+it in every case.
+
   - Nothing about how the notification is drawn is in your hands: the system
     decides, and the user may silence or disable notifications. A non-zero ID
     means the request was accepted, not that the user saw it.
@@ -445,6 +560,8 @@ HOW TO BUILD THE HOST AROUND THEM
      in Hz (e.g. "60") or "0" (as fast as possible) while animating. Switch to
      a rate when an animation starts and back to "waitevent" when it ends; a
      custom event wakes the host to make the switch from another thread.
+     On Windows, turn the 1 ms timer on and off at the same two moments (see
+     the WARNING near the top).
   7. EXCEPTIONS must never leave a callback: an exception that crosses an
      [UnmanagedCallersOnly] boundary terminates the process. Catch everything
      in each callback, report it, and return SDL_APP_FAILURE when the host
@@ -668,7 +785,8 @@ CodeBrix.Sdl3 version exposed, the old name stays and keeps working:
     SDL_ShowTrayMenu.
   - SDL_HINT_JOYSTICK_RAWINPUT, SDL_HINT_JOYSTICK_RAWINPUT_CORRELATE_XINPUT,
     SDL_HINT_JOYSTICK_WGI and SDL_HINT_JOYSTICK_THREAD still exist, but SDL
-    removed what they controlled: setting them has no effect.
+    removed what they controlled: setting them has no effect. The same goes for
+    SDL_HINT_OPENVR_LIBRARY and SDL_PROP_WINDOW_OPENVR_OVERLAY_ID_NUMBER.
 
 
 COMMON PITFALLS TO AVOID
@@ -689,6 +807,10 @@ COMMON PITFALLS TO AVOID
   - Calling SDL_free on strings returned by the friendly overloads: they are
     already copied (and freed where SDL required it). Only free what an
     Unsafe_ / byte* variant documents as caller-owned.
+  - Jerky animation or video on Windows only: the 1 ms timer is off by default.
+    See the WARNING near the top.
+  - SDL_DisableScreenSaver() returning false: it needs a reason. See THE SCREEN
+    SAVER: SAY WHY.
   - Storing a Utf8String: it is a ref struct and points at a temporary buffer.
     Convert at the call site.
   - Treating SDLBool as an int: compare with true/false or use it as bool.
@@ -724,6 +846,8 @@ WORKING EXAMPLES ON GITHUB
 ==========================
   Tests: https://github.com/ellisnet/CodeBrix.Sdl3/tree/main/tests/CodeBrix.Sdl3.Tests
 
+    DesktopDefaultsTests.cs      the defaults, UseLegacyDefaults, the screen
+                                 saver's reason
     DummyVideoDriverSmoke.cs     hint, init, window, renderer, event loop on
                                  the dummy video driver
     VersionTests.cs              SDL_GetVersion, SDL_GetRevision, version macros
@@ -748,6 +872,10 @@ QUICK REFERENCE CARD
     Strings in      string or "..."u8 (Utf8String overloads)
     Strings out     string? (friendly) / Unsafe_SDL_X (byte*)
     Arrays          using var a = SDL_GetGamepads(); foreach (var id in a)
+    WINDOWS TIMER   SDL_SetHint(SDL_HINT_TIMER_RESOLUTION, "1") while animating or playing, "0" when idle - OFF by default!
+    SDL's defaults  SDL3.UseLegacyDefaults() before SDL_Init
+    Screen saver    SDL_DisableScreenSaver("Playing a video") ... SDL_EnableScreenSaver()
+    Shortcut key    (e.key.mod & SDL_KMOD_SHORTCUT) != 0 - Cmd on macOS, Ctrl elsewhere
     Headless        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy")
     Native handles  SDLNativeWindowHandles.FromWindow(window) -> System + HWND/X11/Wayland/...
     Notifications   SDL_RequestNotificationPermission(); SDL_ShowNotification(title, msg, null, null, 0) - same code on all platforms

@@ -62,17 +62,18 @@ FOLDER MAP
 
   SDL/                    THE VENDORED UPSTREAM SOURCE - an unmodified snapshot
                           of SDL main at commit
-                          5b2815e50c4f1f44875cf2eb40d421ca5fe41eef (2026-12-14,
-                          version header 3.5.0, CodeBrix name 3.5.0.20261214,
+                          4cca33892a8d878b8eb1466c22bc71d093a0e18e (2026-12-26,
+                          version header 3.5.3, CodeBrix name 3.5.3.20261226,
                           zlib), including
                           android-project/ (the Java sources of the Android
                           bridge jar) and SDL's own wayland-protocols/.
                           UPSTREAM.txt records the URL, commit, dates, the exact
                           copy command, a tree checksum, and the 19 files that
                           must be committed with `git add -f`. Never edited - if
-                          a build ever needs a change it goes in patches/
+                          a build needs a change it goes in patches/
   patches/                local changes to the vendored source, applied at build
-                          time to a scratch copy. EMPTY as of 2026-10-01
+                          time to a scratch copy: the screen saver, and defaults
+                          for desktop applications. Its README.txt explains each
 
   linux/                  linux-x64, linux-arm64, linux-riscv64
                           pins.env, build.sh, container-build.sh,
@@ -165,20 +166,17 @@ collides with any other package that ships one there.
 
 THE VENDORED COMMIT
 --------------------------------------------------------------------------------
-  SDL commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion
-  that was queued before our warp on macOS", 2026-12-14), SDL's main branch,
-  version header 3.5.0 - a development snapshot, NOT a tagged SDL release.
-  CodeBrix name: 3.5.0.20261214. zlib.
+  SDL commit 4cca33892a8d878b8eb1466c22bc71d093a0e18e ("Fixed PlayStation
+  Vita build", 2026-12-26), SDL's main branch, version header 3.5.3 - a
+  development snapshot, NOT a tagged SDL release. CodeBrix name:
+  3.5.3.20261226. zlib.
 
-It was the newest commit on SDL main on 2026-12-14 (Jeremy's ruling): the
-repository moves to the tagged 3.6.0 when there is one. The C# bindings are
-regenerated against it (../tools/sdl3_binding_generation/) and every native
-is rebuilt from it, so the bindings, this source and every shipped native
-describe one C API. On 2026-12-14 the bindings were regenerated and the Linux
-and Android natives rebuilt from it; on 2026-12-19 the Windows and macOS
-natives were rebuilt from it too, replacing the ones adopted from ppy (built
-from the previous snapshot a8591d943b7079b17fdd018dc04ec9c71dc94ae4) -
-BUILD-PROVENANCE.txt has the record.
+The repository moves to the tagged 3.6.0 when there is one. The C# bindings are
+regenerated against the snapshot (../tools/sdl3_binding_generation/) and every
+native is rebuilt from it, so the bindings, this source and every shipped native
+describe one C API. While a rebuild is under way on several machines that is not
+yet true: BUILD-PROVENANCE.txt says which snapshot each binary comes from, and
+nothing is published until all nine come from the same one.
 SDL/UPSTREAM.txt explains the choice and records how to verify the snapshot
 against upstream.
 

@@ -33,6 +33,18 @@ CodeBrix.Sdl3 has no dependencies other than .NET. The SDL3 native library for e
 * Native libraries for nine runtime identifiers, selected automatically by NuGet: `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64`, `linux-arm64`, `linux-riscv64`, `android-x64`, `android-arm64`
 * A `net11.0-android37.1` build that carries the SDL Java bridge (`SDLActivity`) for Android applications
 
+## Defaults for desktop applications
+
+SDL's own defaults suit games. CodeBrix.Sdl3 changes a few of them to suit desktop applications: the screen saver is left alone, the click that activates a window also reaches it, X11 desktop effects stay on, macOS scrolling keeps its momentum and Ctrl+click is a right click, and Alt+Space opens the window menu on Windows. Disabling the screen saver always takes a reason: `SDL_DisableScreenSaver("Playing a video")`.
+
+> **Games, animation, video and audio on Windows:** the 1 ms Windows timer is **off by default**, to save battery. Turn it on while something moves or plays, or the motion may be uneven:
+>
+> ```csharp
+> SDL_SetHint(SDL_HINT_TIMER_RESOLUTION, "1");   // "0" when idle again
+> ```
+
+Each default is an ordinary SDL hint that an application can set, and `SDL3.UseLegacyDefaults()`, called before `SDL_Init`, brings back all of SDL's own. `AGENT-README.txt` lists every difference.
+
 ## Native assets
 
 The SDL3 native library is packed under `runtimes/<rid>/native/` for every runtime identifier listed above, next to a copy of the SDL3 licence. Nothing has to be installed on the target machine and no extra package is needed - building or publishing an application for a supported runtime identifier picks up the matching binary.

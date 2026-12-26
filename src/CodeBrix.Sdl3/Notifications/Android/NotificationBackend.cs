@@ -32,6 +32,8 @@ namespace CodeBrix.Sdl3;
 /// a button reports its action ID and dismisses the notification. Both arrive as
 /// SDL_EVENT_NOTIFICATION_ACTION_INVOKED events - only while the process that showed the
 /// notification is still running, since IDs mean nothing to a new process.</item>
+/// <item>Swiping the notification away, its timeout, or removing it from code reports
+/// SDL_EVENT_NOTIFICATION_DISMISSED, under the same condition.</item>
 /// <item>Priority and sound are channel settings on Android: each combination in use gets a
 /// channel, which the user sees in the app's notification settings.</item>
 /// </list>
@@ -147,7 +149,8 @@ internal static unsafe class NotificationBackend
         try
         {
             Manager(Application.Context).Cancel((int)notification);
-            ShownIds.TryRemove(notification, out _);
+            // Android reports only dismissals by the user or a timeout; SDL's other backends report this one too.
+            ReportDismissed(notification);
             return true;
         }
         catch (Exception ex)
@@ -172,6 +175,27 @@ internal static unsafe class NotificationBackend
             e.notification.type = SDL_EventType.SDL_EVENT_NOTIFICATION_ACTION_INVOKED;
             e.notification.which = notification;
             e.notification.action_id = (byte*)text;
+            SDL3.SDL_PushEvent(&e);
+        }
+        catch (Exception)
+        {
+            // Called from Android callbacks: there is no caller to report to.
+        }
+    }
+
+    /// <summary>
+    /// Queues SDL_EVENT_NOTIFICATION_DISMISSED, once, for a notification this process showed: the
+    /// user swiped it away, it timed out, or the app removed it.
+    /// </summary>
+    /// <param name="notification">The notification ID.</param>
+    internal static void ReportDismissed(uint notification)
+    {
+        if (!ShownIds.TryRemove(notification, out _)) return;
+        try
+        {
+            SDL_Event e = default;
+            e.notification.type = SDL_EventType.SDL_EVENT_NOTIFICATION_DISMISSED;
+            e.notification.which = notification;
             SDL3.SDL_PushEvent(&e);
         }
         catch (Exception)
@@ -228,7 +252,8 @@ internal static unsafe class NotificationBackend
                 .SetContentTitle(content.Title)
                 .SetSmallIcon(SmallIcon(context))
                 .SetAutoCancel(true)
-                .SetContentIntent(TapIntent(context, id));
+                .SetContentIntent(TapIntent(context, id))
+                .SetDeleteIntent(DismissIntent(context, id));
 
             if (content.Message != null)
             {
@@ -375,6 +400,15 @@ internal static unsafe class NotificationBackend
         intent.SetAction($"org.codebrix.sdl3.notification.ACTION.{id}.{index}");
         intent.PutExtra(ExtraNotificationId, (int)id);
         intent.PutExtra(ExtraActionId, actionId);
+        return PendingIntent.GetBroadcast(context, (int)id, intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
+    }
+
+    // Sent by Android when the user dismisses the notification or it times out: no action ID.
+    private static PendingIntent DismissIntent(Context context, uint id)
+    {
+        var intent = new Intent(context, typeof(NotificationActionReceiver));
+        intent.SetAction($"org.codebrix.sdl3.notification.DISMISSED.{id}");
+        intent.PutExtra(ExtraNotificationId, (int)id);
         return PendingIntent.GetBroadcast(context, (int)id, intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
     }
 

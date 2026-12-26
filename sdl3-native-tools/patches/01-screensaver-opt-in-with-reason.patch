@@ -1,0 +1,86 @@
+CodeBrix patch 01: the screen saver is left alone unless the app says why not
+
+  - SDL_InitVideo() no longer disables the screen saver by default.
+  - SDL_DisableScreenSaver() needs SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME on
+    every platform and fails without it: there is no default reason.
+  - macOS reports that reason instead of "using SDL_DisableScreenSaver".
+
+diff --git a/src/core/linux/SDL_dbus.c b/src/core/linux/SDL_dbus.c
+index 6747651..1c5eaf9 100644
+--- a/src/core/linux/SDL_dbus.c
++++ b/src/core/linux/SDL_dbus.c
+@@ -711,7 +711,6 @@ bool SDL_DBus_ScreensaverInhibit(bool inhibit)
+     static bool use_core = false;
+     static bool use_portal = false;
+     static bool interface_unavailable = false;
+-    const char *default_inhibit_reason = "Playing a game";
+ 
+     // If the interface was previously queried and is unavailable, return false.
+     if (interface_unavailable) {
+@@ -730,8 +729,8 @@ bool SDL_DBus_ScreensaverInhibit(bool inhibit)
+ 
+     const char *app = SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING);
+     const char *reason = SDL_GetHint(SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME);
+-    if (!reason || !reason[0]) {
+-        reason = default_inhibit_reason;
++    if (inhibit && (!reason || !reason[0])) {
++        return false; // CodeBrix: no default reason; SDL_DisableScreenSaver() has already refused.
+     }
+ 
+     bool ret;
+diff --git a/src/video/SDL_video.c b/src/video/SDL_video.c
+index 825fa21..16b3b38 100644
+--- a/src/video/SDL_video.c
++++ b/src/video/SDL_video.c
+@@ -726,13 +726,9 @@ bool SDL_InitVideo(const char *driver_name)
+ 
+     SDL_AddHintCallback(SDL_HINT_VIDEO_SYNC_WINDOW_OPERATIONS, SDL_SyncHintWatcher, NULL);
+ 
+-    /* Disable the screen saver by default. This is a change from <= 2.0.1,
+-       but most things using SDL are games or media players; you wouldn't
+-       want a screensaver to trigger if you're playing exclusively with a
+-       joystick, or passively watching a movie. Things that use SDL but
+-       function more like a normal desktop app should explicitly re-enable the
+-       screensaver. */
+-    if (!SDL_GetHintBoolean(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, false)) {
++    /* CodeBrix: leave the screen saver alone by default. An app that wants it
++       off says so, and says why: see SDL_DisableScreenSaver(). */
++    if (!SDL_GetHintBoolean(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, true)) {
+         SDL_DisableScreenSaver();
+     }
+ 
+@@ -4904,6 +4900,13 @@ bool SDL_DisableScreenSaver(void)
+     if (_this->suspend_screensaver) {
+         return true;
+     }
++
++    // CodeBrix: there is no default reason, on any platform. The app gives its own.
++    const char *reason = SDL_GetHint(SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME);
++    if (!reason || !*reason) {
++        return SDL_SetError("SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME must be set to the reason for disabling the screensaver");
++    }
++
+     _this->suspend_screensaver = true;
+     if (_this->SuspendScreenSaver) {
+         return _this->SuspendScreenSaver(_this);
+diff --git a/src/video/cocoa/SDL_cocoaevents.m b/src/video/cocoa/SDL_cocoaevents.m
+index 34ecdae..cc5f9e8 100644
+--- a/src/video/cocoa/SDL_cocoaevents.m
++++ b/src/video/cocoa/SDL_cocoaevents.m
+@@ -695,13 +695,10 @@ bool Cocoa_SuspendScreenSaver(SDL_VideoDevice *_this)
+         }
+ 
+         if (_this->suspend_screensaver) {
+-            /* FIXME: this should ideally describe the real reason why the game
+-             * called SDL_DisableScreenSaver. Note that the name is only meant to be
+-             * seen by macOS power users. there's an additional optional human-readable
+-             * (localized) reason parameter which we don't set.
+-             */
++            // CodeBrix: report the app's own reason, which SDL_DisableScreenSaver() requires.
++            const char *reason = SDL_GetHint(SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME);
+             IOPMAssertionID assertion = kIOPMNullAssertionID;
+-            NSString *name = [GetApplicationName() stringByAppendingString:@" using SDL_DisableScreenSaver"];
++            NSString *name = [NSString stringWithFormat:@"%@: %@", GetApplicationName(), [NSString stringWithUTF8String:reason ? reason : ""]];
+             IOPMAssertionCreateWithDescription(kIOPMAssertPreventUserIdleDisplaySleep,
+                                                (__bridge CFStringRef)name,
+                                                NULL, NULL, NULL, 0, NULL,

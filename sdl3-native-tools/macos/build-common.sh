@@ -16,7 +16,7 @@
 #   the status block of README.txt.
 #
 # Everything it needs is in this repository: ../SDL (the vendored, unmodified SDL snapshot),
-# ../patches (empty), ../smoke-test.c, and ../linux/pins.env (the version pins shared by every
+# ../patches, ../smoke-test.c, and ../linux/pins.env (the version pins shared by every
 # platform - see README.txt for why they live in the linux folder). Nothing is downloaded.
 # ==============================================================================================
 
@@ -119,7 +119,7 @@ check_common_prerequisites() {
 
 # ----------------------------------------------------------------------------------------------
 # The vendored tree is copied to scratch and built there, so ../SDL is never written to and stays
-# a verifiable, unmodified upstream snapshot. Patches (none today) apply to the copy, in order.
+# a verifiable, unmodified upstream snapshot. Patches apply to the copy, in order.
 # ----------------------------------------------------------------------------------------------
 copy_source_to_scratch() {
     local scratch="$1"

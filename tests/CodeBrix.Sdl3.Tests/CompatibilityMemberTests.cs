@@ -35,6 +35,18 @@ public class CompatibilityMemberTests
     }
 
     [Fact]
+    public void Removed_OpenVR_names_keep_their_original_values()
+    {
+        //Assert
+        Text(SDL3.SDL_HINT_OPENVR_LIBRARY).Should().Be("SDL_OPENVR_LIBRARY");
+        Text(SDL3.SDL_PROP_WINDOW_OPENVR_OVERLAY_ID_NUMBER).Should().Be("SDL.window.openvr.overlay_id");
+    }
+
+    [Fact]
+    public void SDL_KMOD_SHORTCUT_is_Command_on_macOS_and_Ctrl_elsewhere()
+        => SDL3.SDL_KMOD_SHORTCUT.Should().Be(OperatingSystem.IsMacOS() ? SDL_Keymod.SDL_KMOD_GUI : SDL_Keymod.SDL_KMOD_CTRL);
+
+    [Fact]
     public void Old_tray_click_callback_properties_keep_their_original_names()
     {
         //Act
@@ -81,6 +93,8 @@ public class CompatibilityMemberTests
         ((uint)SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_WGSL).Should().Be(SDL3.SDL_GPU_SHADERFORMAT_WGSL);
         ((uint)SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_SIMULTANEOUS_READ_WRITE)
             .Should().Be(SDL3.SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_SIMULTANEOUS_READ_WRITE);
+        ((uint)SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_GRAPHICS_STORAGE_WRITE).Should().Be(SDL3.SDL_GPU_TEXTUREUSAGE_GRAPHICS_STORAGE_WRITE);
+        ((uint)SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_QUERY).Should().Be(SDL3.SDL_GPU_BUFFERUSAGE_QUERY);
     }
 
     private static string Text(ReadOnlySpan<byte> utf8) => Encoding.UTF8.GetString(utf8);

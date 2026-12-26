@@ -47,6 +47,11 @@ public enum SDL_GamepadType
     SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR,
     SDL_GAMEPAD_TYPE_GAMECUBE,
     SDL_GAMEPAD_TYPE_STEAM,
+    SDL_GAMEPAD_TYPE_NES,
+    SDL_GAMEPAD_TYPE_SNES,
+    SDL_GAMEPAD_TYPE_N64,
+    SDL_GAMEPAD_TYPE_WII,
+    SDL_GAMEPAD_TYPE_SEGA_GENESIS,
     SDL_GAMEPAD_TYPE_COUNT,
 }
 
@@ -129,12 +134,12 @@ public partial struct SDL_GamepadBinding
 {
     public SDL_GamepadBindingType input_type;
 
-    [NativeTypeName("__AnonymousRecord_SDL_gamepad_L289_C5")]
+    [NativeTypeName("__AnonymousRecord_SDL_gamepad_L314_C5")]
     public _input_e__Union input;
 
     public SDL_GamepadBindingType output_type;
 
-    [NativeTypeName("__AnonymousRecord_SDL_gamepad_L309_C5")]
+    [NativeTypeName("__AnonymousRecord_SDL_gamepad_L334_C5")]
     public _output_e__Union output;
 
     [StructLayout(LayoutKind.Explicit)]
@@ -144,11 +149,11 @@ public partial struct SDL_GamepadBinding
         public int button;
 
         [FieldOffset(0)]
-        [NativeTypeName("__AnonymousRecord_SDL_gamepad_L293_C9")]
+        [NativeTypeName("__AnonymousRecord_SDL_gamepad_L318_C9")]
         public _axis_e__Struct axis;
 
         [FieldOffset(0)]
-        [NativeTypeName("__AnonymousRecord_SDL_gamepad_L300_C9")]
+        [NativeTypeName("__AnonymousRecord_SDL_gamepad_L325_C9")]
         public _hat_e__Struct hat;
 
         public partial struct _axis_e__Struct
@@ -175,7 +180,7 @@ public partial struct SDL_GamepadBinding
         public SDL_GamepadButton button;
 
         [FieldOffset(0)]
-        [NativeTypeName("__AnonymousRecord_SDL_gamepad_L313_C9")]
+        [NativeTypeName("__AnonymousRecord_SDL_gamepad_L338_C9")]
         public _axis_e__Struct axis;
 
         public partial struct _axis_e__Struct

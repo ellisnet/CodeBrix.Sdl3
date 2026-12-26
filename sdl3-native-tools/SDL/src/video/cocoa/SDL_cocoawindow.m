@@ -912,7 +912,7 @@ void Cocoa_UpdateWindowPosition(SDL_CocoaWindowData *data)
 
     [view setNextResponder:self];
 
-    [view setAcceptsTouchEvents:YES];
+    view.allowedTouchTypes |= NSTouchTypeMaskIndirect;
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath
@@ -2537,6 +2537,7 @@ static bool SetupWindowData(SDL_VideoDevice *_this, SDL_Window *window, NSWindow
 
         SDL_PropertiesID props = SDL_GetWindowProperties(window);
         SDL_SetPointerProperty(props, SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, (__bridge void *)data.nswindow);
+        SDL_SetPointerProperty(props, SDL_PROP_WINDOW_COCOA_VIEW_POINTER, (__bridge void *)data.sdlContentView);
         SDL_SetNumberProperty(props, SDL_PROP_WINDOW_COCOA_METAL_VIEW_TAG_NUMBER, SDL_METALVIEW_TAG);
 
         // All done!

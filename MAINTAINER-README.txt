@@ -31,7 +31,9 @@ iOS, no 32-bit targets.
 REPOSITORY LAYOUT
 =================
     src/CodeBrix.Sdl3/               the library (the only packable project)
-      (root)                         SDL3.cs (PtrToStringUTF8), Utf8String,
+      (root)                         SDL3.cs (PtrToStringUTF8),
+                                     SDL3.DesktopDefaults.cs (the managed side
+                                     of the native patches), Utf8String,
                                      SDLArray / SDLPointerArray /
                                      SDLOpaquePointerArray /
                                      SDLConstOpaquePointerArray, the four
@@ -82,7 +84,8 @@ REPOSITORY LAYOUT
                                      SDL3AndroidBridge.jar (+ provenance)
     sdl3-native-tools/               everything needed to rebuild every native
                                      binary and the jar from the vendored,
-                                     unmodified SDL source (see EXTRAS-README.txt
+                                     unmodified SDL source plus patches/ (see
+                                     EXTRAS-README.txt
                                      and sdl3-native-tools/README.txt)
 
     CodeBrix.Sdl3.slnx               the solution; its Solution Items folder
@@ -323,14 +326,11 @@ PROVENANCE / VENDORED SOURCES
     THIRD-PARTY-NOTICES.txt notice 1 lists every file and every change.
   - SDL3 itself: generated bindings derive from its headers; native binaries
     and the Java bridge are all built from the SDL snapshot vendored
-    unmodified in sdl3-native-tools/SDL - since
-    2026-12-14 SDL main at commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef,
-    CodeBrix name 3.5.0.20261214 (version header 3.5.0); see
-    sdl3-native-tools/SDL/UPSTREAM.txt. The bindings are regenerated and
-    the Linux, Android and (since 2026-12-19) Windows and macOS natives
-    rebuilt from it; none of the binaries adopted from ppy (built from the
-    previous snapshot a8591d943b7079b17fdd018dc04ec9c71dc94ae4) ships any
-    more. Per-binary provenance:
+    unmodified in sdl3-native-tools/SDL - since 2026-12-26 SDL main at commit
+    4cca33892a8d878b8eb1466c22bc71d093a0e18e, CodeBrix name 3.5.3.20261226
+    (version header 3.5.3); see sdl3-native-tools/SDL/UPSTREAM.txt. The natives
+    also carry the patches in sdl3-native-tools/patches (OUR CHANGES TO SDL,
+    below). Which snapshot each binary comes from:
     native_libraries/<rid>/*.provenance.txt; the full record and the build
     recipes: sdl3-native-tools/BUILD-PROVENANCE.txt.
     WINDOWS (2026-12-19): sdl3-native-tools/windows ran for the first time,
@@ -422,7 +422,8 @@ reports "unsupported"). So:
     NotificationTapActivity (an invisible trampoline - Android 12+ forbids
     starting an activity from a receiver), both reporting
     SDL_EVENT_NOTIFICATION_ACTION_INVOKED through SDL_PushEvent ("default"
-    for a tap, as on desktop); the permission request through SDL's own
+    for a tap, as on desktop), and a dismissal (swipe, timeout, removal from
+    code) as SDL_EVENT_NOTIFICATION_DISMISSED; the permission request through SDL's own
     SDL_RequestAndroidPermission; both components land in every consuming
     app's manifest from the assembly's attributes (inert unless a
     notification is shown). Errors go through SDL_SetError called with its format only
@@ -451,6 +452,28 @@ reports "unsupported"). So:
     properties the Android backend should map. If SDL ever gains an Android
     backend, Notifications/Android/ can be retired for it - behind the same
     signatures.
+
+OUR CHANGES TO SDL (Jeremy, 2026-12-26)
+=======================================
+SDL's defaults suit games; most applications here are desktop applications. Two
+patches in sdl3-native-tools/patches (its README.txt describes them) change the
+natives, and src/CodeBrix.Sdl3/SDL3.DesktopDefaults.cs is their managed side:
+
+  - The screen saver is left alone, and disabling it always takes the app's own
+    reason. There must never be a default reason, not even with the legacy
+    defaults.
+  - A few defaults differ from SDL's; SDL3.UseLegacyDefaults() or
+    CODEBRIX_SDL_LEGACY_DEFAULTS=1 brings SDL's back. The hint is handled inside
+    SDL_hints.c, outside the ordinary hint storage, so that SDL_Quit() does not
+    erase it.
+  - Left at SDL's defaults on purpose, because simple applications rely on them:
+    SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE and the touch / pen to mouse hints.
+  - The Windows 1 ms timer is off by default. Whatever animates or plays video on
+    Windows must turn it on: AGENT-README.txt says so loudly, near the top. Keep
+    that warning there.
+
+AGENT-README.txt (DEFAULTS THAT DIFFER FROM PLAIN SDL3), the table in patch 02 and
+tests/CodeBrix.Sdl3.Tests/DesktopDefaultsTests.cs must always agree.
 
 SDL_wgpu.h IS DELIBERATELY NOT BOUND (decided 2026-12-14). Its add(...) line
 in generate_bindings.py is commented out on purpose - do not "fix" it. The

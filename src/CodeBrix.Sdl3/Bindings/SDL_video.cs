@@ -117,4 +117,10 @@ public static partial class SDL3
         var array = SDL_GetWindows(&count);
         return SDLArray.CreateOpaque(array, count);
     }
+
+    /// <summary>
+    /// Removed by SDL (2026-12, the OpenVR video driver was dropped); kept for compatibility. It was the
+    /// window property holding the OpenVR overlay ID, which no window has any more.
+    /// </summary>
+    public static ReadOnlySpan<byte> SDL_PROP_WINDOW_OPENVR_OVERLAY_ID_NUMBER => "SDL.window.openvr.overlay_id"u8;
 }

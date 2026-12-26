@@ -137,6 +137,10 @@ public enum SDL_EventType
     SDL_EVENT_PINCH_END,
     SDL_EVENT_PINCH_FIRST = SDL_EVENT_PINCH_BEGIN,
     SDL_EVENT_PINCH_LAST = SDL_EVENT_PINCH_END,
+    SDL_EVENT_HOLD_BEGIN = 0x720,
+    SDL_EVENT_HOLD_END,
+    SDL_EVENT_HOLD_FIRST = SDL_EVENT_HOLD_BEGIN,
+    SDL_EVENT_HOLD_LAST = SDL_EVENT_HOLD_END,
     SDL_EVENT_CLIPBOARD_UPDATE = 0x900,
     SDL_EVENT_CLIPBOARD_FIRST = SDL_EVENT_CLIPBOARD_UPDATE,
     SDL_EVENT_CLIPBOARD_LAST = SDL_EVENT_CLIPBOARD_UPDATE,
@@ -172,8 +176,9 @@ public enum SDL_EventType
     SDL_EVENT_CAMERA_DEVICE_FIRST = SDL_EVENT_CAMERA_DEVICE_ADDED,
     SDL_EVENT_CAMERA_DEVICE_LAST = SDL_EVENT_CAMERA_DEVICE_DENIED,
     SDL_EVENT_NOTIFICATION_ACTION_INVOKED = 0x1500,
+    SDL_EVENT_NOTIFICATION_DISMISSED = 0x1501,
     SDL_EVENT_NOTIFICATION_FIRST = SDL_EVENT_NOTIFICATION_ACTION_INVOKED,
-    SDL_EVENT_NOTIFICATION_LAST = SDL_EVENT_NOTIFICATION_ACTION_INVOKED,
+    SDL_EVENT_NOTIFICATION_LAST = SDL_EVENT_NOTIFICATION_DISMISSED,
     SDL_EVENT_RENDER_TARGETS_RESET = 0x2000,
     SDL_EVENT_RENDER_DEVICE_RESET,
     SDL_EVENT_RENDER_DEVICE_LOST,
@@ -861,6 +866,25 @@ public partial struct SDL_PinchFingerEvent
     public float focus_y;
 }
 
+public partial struct SDL_HoldFingerEvent
+{
+    public SDL_EventType type;
+
+    [NativeTypeName("Uint32")]
+    public uint reserved;
+
+    [NativeTypeName("Uint64")]
+    public ulong timestamp;
+
+    [NativeTypeName("Uint64")]
+    public ulong which;
+
+    public SDL_WindowID windowID;
+
+    [NativeTypeName("Uint32")]
+    public uint fingers;
+}
+
 public partial struct SDL_PenProximityEvent
 {
     public SDL_EventType type;
@@ -1189,6 +1213,9 @@ public partial struct SDL_Event
 
     [FieldOffset(0)]
     public SDL_PinchFingerEvent pinch;
+
+    [FieldOffset(0)]
+    public SDL_HoldFingerEvent hold;
 
     [FieldOffset(0)]
     public SDL_PenProximityEvent pproximity;

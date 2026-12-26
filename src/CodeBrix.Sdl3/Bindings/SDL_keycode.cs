@@ -294,6 +294,12 @@ public enum SDL_Keymod : UInt16
 
 public static partial class SDL3
 {
+    /// <summary>
+    /// The modifier of the platform's shortcuts: Command on Apple systems, Ctrl everywhere else (Cmd+C, Ctrl+C).
+    /// </summary>
+    [Constant]
+    public static readonly SDL_Keymod SDL_KMOD_SHORTCUT = OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? SDL_Keymod.SDL_KMOD_GUI : SDL_Keymod.SDL_KMOD_CTRL;
+
     [Macro]
     public static SDL_Keycode SDL_SCANCODE_TO_KEYCODE(SDL_Scancode scancode) => (SDL_Keycode)((int)scancode | SDLK_SCANCODE_MASK);
 }

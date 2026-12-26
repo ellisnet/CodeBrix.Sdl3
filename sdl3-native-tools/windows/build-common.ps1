@@ -19,7 +19,7 @@
 #     . "$PSScriptRoot\build-common.ps1"
 #
 # Everything it needs is in this repository: ..\SDL (the vendored, unmodified SDL snapshot),
-# ..\patches (empty), ..\smoke-test.c, and ..\linux\pins.env (the version pins shared by every
+# ..\patches, ..\smoke-test.c, and ..\linux\pins.env (the version pins shared by every
 # platform - see README.txt for why they live in the linux folder). Nothing is downloaded.
 # =============================================================================================
 
@@ -311,7 +311,7 @@ This script does not install anything for you. See README.txt, PREREQUISITES.
 
 # ---------------------------------------------------------------------------------------------
 # Source: copied to scratch and built there, so ..\SDL stays an unmodified, verifiable snapshot.
-# Patches (none today - see ..\patches\README.txt) are applied to the copy, in name order.
+# Patches (see ..\patches\README.txt) are applied to the copy, in name order.
 # ---------------------------------------------------------------------------------------------
 function Copy-SourceToScratch {
     param(

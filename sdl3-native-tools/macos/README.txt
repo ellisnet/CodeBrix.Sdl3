@@ -111,8 +111,8 @@ USAGE
 ================================================================================
 THE BUILD, IN ONE PARAGRAPH
 ================================================================================
-build-common.sh copies ../SDL to /tmp, applies any patches from ../patches
-(none), and configures the copy with cmake + ninja: Release, SDL_SHARED=ON,
+build-common.sh copies ../SDL to /tmp, applies the patches in ../patches,
+and configures the copy with cmake + ninja: Release, SDL_SHARED=ON,
 SDL_STATIC=OFF, tests, test library and examples OFF, SDL_INSTALL=OFF,
 SDL_FRAMEWORK=OFF (a plain dylib, not a .framework), SDL_RPATH=OFF,
 SDL_WEBGPU=OFF (SDL already excludes WebGPU on Apple platforms; passed so all
@@ -230,12 +230,12 @@ A build that fails any check exits non-zero and must not be adopted.
   9. dlopen smoke test - ../smoke-test.c, compiled for the slice, loads the
      STAGED dylib (copied beside it and passed by full path, so the shipped
      bytes are what runs and no libSDL3 from Homebrew can be picked up),
-     resolves 24 entry points, checks SDL_GetVersion() == 3005000, prints the
+     resolves 24 entry points, checks SDL_GetVersion() == 3005003, prints the
      compiled-in video, audio and render drivers, initialises SDL on the DUMMY
      video driver (no window server needed), creates a hidden window and a
      renderer, clears to a known colour, reads a pixel back, and quits.
 
- 10. Revision - SDL_GetRevision() must be SDL-3.5.0-5b2815e (pins.env).
+ 10. Revision - SDL_GetRevision() must be SDL-3.5.3-4cca338-codebrix (pins.env).
 
  11. No WebGPU - cmake-summary.txt must not show SDL_WEBGPU ON (the option is
      unavailable on Apple platforms, so OFF or absent both pass).
@@ -254,10 +254,10 @@ Copy ../output/<rid>/libSDL3.dylib and ../smoke-test.c to a Mac that can run
 the slice, then:
 
     cc -std=c11 -O1 -o smoke-test smoke-test.c
-    ./smoke-test "$PWD/libSDL3.dylib" 3005000
+    ./smoke-test "$PWD/libSDL3.dylib" 3005003
 
 It must end with "SMOKE TEST PASSED" and print
-"SDL_GetRevision  : SDL-3.5.0-5b2815e". Record the result in
+"SDL_GetRevision  : SDL-3.5.3-4cca338-codebrix". Record the result in
 ../BUILD-PROVENANCE.txt and in BUILD-INFO.txt's "Gate status" line. Better
 still, run the script natively on that Mac and adopt the fully gated build.
 

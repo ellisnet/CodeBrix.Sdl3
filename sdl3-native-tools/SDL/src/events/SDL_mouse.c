@@ -529,11 +529,11 @@ static SDL_MouseButtonFlags SDL_GetMouseButtonState(SDL_Mouse *mouse, SDL_MouseI
             if (include_touch || mouse->sources[i].mouseID != SDL_TOUCH_MOUSEID) {
                 buttonstate |= mouse->sources[i].buttonstate;
             }
-        } else {
-            if (mouseID == mouse->sources[i].mouseID) {
-                buttonstate |= mouse->sources[i].buttonstate;
-                break;
-            }
+        } else if (mouseID == mouse->sources[i].mouseID) {
+            buttonstate |= mouse->sources[i].buttonstate;
+        } else if (mouse->sources[i].mouseID == SDL_GLOBAL_MOUSE_ID) {
+            // Include global buttons pressed before relative mode was enabled
+            buttonstate |= mouse->sources[i].buttonstate;
         }
     }
     return buttonstate;
@@ -1122,7 +1122,7 @@ void SDL_SendMouseButton(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouse
     SDL_PrivateSendMouseButton(timestamp, window, mouseID, button, down, -1);
 }
 
-void SDL_SendMouseWheel(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, float x, float y, SDL_MouseWheelDirection direction)
+static void SDL_SendMouseWheelInternal(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, float x, float y, SDL_MouseWheelDirection direction)
 {
     SDL_Mouse *mouse = SDL_GetMouse();
 
@@ -1132,10 +1132,6 @@ void SDL_SendMouseWheel(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseI
 
     if (window) {
         SDL_SetMouseFocus(window);
-    }
-
-    if (x == 0.0f && y == 0.0f) {
-        return;
     }
 
     // Post the event, if desired
@@ -1174,6 +1170,21 @@ void SDL_SendMouseWheel(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseI
 
         SDL_PushEvent(&event);
     }
+}
+
+void SDL_SendMouseWheel(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, float x, float y, SDL_MouseWheelDirection direction)
+{
+    if (x == 0.0f && y == 0.0f) {
+        return;
+    }
+
+    SDL_SendMouseWheelInternal(timestamp, window, mouseID, x, y, direction);
+}
+
+void SDL_SendMouseWheelStop(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, SDL_MouseWheelDirection direction)
+{
+    // Send a (0.0, 0.0) event to signal a stop or "lift-off" event.
+    SDL_SendMouseWheelInternal(timestamp, window, mouseID, 0.f, 0.f, direction);
 }
 
 void SDL_QuitMouse(void)

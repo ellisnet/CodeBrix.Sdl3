@@ -196,6 +196,20 @@ void SDL_SetWindowsMessageHook(SDL_WindowsMessageHook callback, void *userdata)
     g_WindowsMessageHookData = userdata;
 }
 
+// The Korean Han/Yeong and Hanja keys only send a key down event
+static bool IsReleaseOnlyKey(SDL_Scancode scancode)
+{
+    return scancode == SDL_SCANCODE_LANG1 || scancode == SDL_SCANCODE_LANG2;
+}
+
+// The Japanese Hankaku/Zenkaku key toggles between these virtual keys. Each press (and each
+// auto-repeat) is sent as a key up of the current virtual key followed by a key down of the
+// other one, and nothing is sent on release, so we treat the key up as a complete key press.
+static bool IsToggleKey(WPARAM vkey)
+{
+    return vkey == VK_OEM_AUTO || vkey == VK_OEM_ENLW;
+}
+
 static SDL_Scancode WindowsScanCodeToSDLScanCode(LPARAM lParam, WPARAM wParam, Uint16 *rawcode, bool *virtual_key)
 {
     SDL_Scancode code;
@@ -329,6 +343,37 @@ static void WIN_CheckAsyncMouseRelease(Uint64 timestamp, SDL_WindowData *data)
     data->mouse_button_flags = (WPARAM)-1;
 }
 
+// The keyboard state is reset when we lose focus, so pick up the lock state and any modifiers that are still held when focus returns.
+static void WIN_ReconcileKeyboardState(Uint64 timestamp)
+{
+    static const struct
+    {
+        int vk;
+        Uint16 rawcode;
+        SDL_Scancode scancode;
+    } modifiers[] = {
+        { VK_LSHIFT, 0x002a, SDL_SCANCODE_LSHIFT },
+        { VK_RSHIFT, 0x0036, SDL_SCANCODE_RSHIFT },
+        { VK_LCONTROL, 0x001d, SDL_SCANCODE_LCTRL },
+        { VK_RCONTROL, 0xe01d, SDL_SCANCODE_RCTRL },
+        { VK_LMENU, 0x0038, SDL_SCANCODE_LALT },
+        { VK_RMENU, 0xe038, SDL_SCANCODE_RALT },
+        { VK_LWIN, 0xe05b, SDL_SCANCODE_LGUI },
+        { VK_RWIN, 0xe05c, SDL_SCANCODE_RGUI },
+    };
+
+    SDL_ToggleModState(SDL_KMOD_CAPS, (GetKeyState(VK_CAPITAL) & 0x0001) ? true : false);
+    SDL_ToggleModState(SDL_KMOD_NUM, (GetKeyState(VK_NUMLOCK) & 0x0001) ? true : false);
+    SDL_ToggleModState(SDL_KMOD_SCROLL, (GetKeyState(VK_SCROLL) & 0x0001) ? true : false);
+
+    const bool *keystate = SDL_GetKeyboardState(NULL);
+    for (int i = 0; i < SDL_arraysize(modifiers); ++i) {
+        if (!keystate[modifiers[i].scancode] && (GetAsyncKeyState(modifiers[i].vk) & 0x8000)) {
+            SDL_SendKeyboardKey(timestamp, SDL_GLOBAL_KEYBOARD_ID, modifiers[i].rawcode, modifiers[i].scancode, true);
+        }
+    }
+}
+
 static void WIN_UpdateFocus(SDL_Window *window, bool expect_focus, LPPOINT pos)
 {
     SDL_WindowData *data = window->internal;
@@ -372,22 +417,17 @@ static void WIN_UpdateFocus(SDL_Window *window, bool expect_focus, LPPOINT pos)
             SDL_SendMouseMotion(WIN_GetEventTimestamp(), window, SDL_GLOBAL_MOUSE_ID, false, (float)cursorPos.x, (float)cursorPos.y);
         }
 
-        WIN_CheckAsyncMouseRelease(WIN_GetEventTimestamp(), data);
+        Uint64 timestamp = WIN_GetEventTimestamp();
+        WIN_CheckAsyncMouseRelease(timestamp, data);
+        WIN_ReconcileKeyboardState(timestamp);
         WIN_UpdateClipCursor(window);
 
-        /*
-         * FIXME: Update keyboard state
-         */
         WIN_CheckClipboardUpdate(data->videodata);
-
-        SDL_ToggleModState(SDL_KMOD_CAPS, (GetKeyState(VK_CAPITAL) & 0x0001) ? true : false);
-        SDL_ToggleModState(SDL_KMOD_NUM, (GetKeyState(VK_NUMLOCK) & 0x0001) ? true : false);
-        SDL_ToggleModState(SDL_KMOD_SCROLL, (GetKeyState(VK_SCROLL) & 0x0001) ? true : false);
 
         WIN_UpdateWindowICCProfile(data->window, true);
 
         // There's no notification when the SDR content brightness changes, so check it here
-        WIN_UpdateDisplaySDRWhiteLevels(SDL_GetVideoDevice());
+        WIN_UpdateDisplayHDRProperties(SDL_GetVideoDevice());
     } else {
         data->in_window_deactivation = true;
 
@@ -777,14 +817,23 @@ static void WIN_HandleRawKeyboardInput(Uint64 timestamp, SDL_VideoData *data, HA
     }
 
     bool down;
+    bool tap = false;
     switch (rawkeyboard->Message) {
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
+        if (IsToggleKey(rawkeyboard->VKey)) {
+            return;
+        }
         down = true;
         break;
     case WM_KEYUP:
     case WM_SYSKEYUP:
-        down = false;
+        if (IsToggleKey(rawkeyboard->VKey)) {
+            down = true;
+            tap = true;
+        } else {
+            down = false;
+        }
         break;
     default:
         down = !(rawkeyboard->Flags & RI_KEY_BREAK);
@@ -822,6 +871,9 @@ static void WIN_HandleRawKeyboardInput(Uint64 timestamp, SDL_VideoData *data, HA
     }
 
     SDL_SendKeyboardKey(timestamp, keyboardID, rawcode, code, down);
+    if (down && (tap || IsReleaseOnlyKey(code))) {
+        SDL_SendKeyboardKey(timestamp, keyboardID, rawcode, code, false);
+    }
 }
 
 void WIN_PollRawInput(SDL_VideoDevice *_this, Uint64 poll_start)
@@ -1383,12 +1435,14 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             return MA_NOACTIVATE;
         }
 
-        // Check parents to see if they are in relative mouse mode and focused
+        // Check parents to see if they are in relative mouse mode and focused.
+        // Eat the click too, otherwise a click on the title bar starts a move
+        // loop, which activates the window anyway.
         SDL_Window *parent = data->window->parent;
         while (parent) {
             if ((parent->flags & SDL_WINDOW_INPUT_FOCUS) &&
                 (parent->flags & SDL_WINDOW_MOUSE_RELATIVE_MODE)) {
-                return MA_NOACTIVATE;
+                return MA_NOACTIVATEANDEAT;
             }
             parent = parent->parent;
         }
@@ -1613,7 +1667,16 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
     case WM_XBUTTONDOWN:
     case WM_XBUTTONDBLCLK:
     {
-        /* SDL_Mouse *mouse = SDL_GetMouse(); */
+        // If the mouse is captured and the button is released outside the client area,
+        // don't pass the click to DefWindowProc(), which would open the system menu
+        if (msg == WM_RBUTTONUP && GetCapture() == hwnd) {
+            RECT rect;
+            POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+            if (GetClientRect(hwnd, &rect) && !PtInRect(&rect, pt)) {
+                returnCode = 0;
+            }
+        }
+
         if (!data->videodata->raw_mouse_enabled) {
             if (GetMouseMessageSource((ULONG)GetMessageExtraInfo()) == SDL_MOUSE_EVENT_SOURCE_MOUSE &&
                 lParam != data->last_pointer_update) {
@@ -1711,7 +1774,13 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         }
 
         if (virtual_key || !data->videodata->raw_keyboard_enabled || data->window->text_input_active) {
-            SDL_SendKeyboardKey(WIN_GetEventTimestamp(), SDL_GLOBAL_KEYBOARD_ID, rawcode, code, true);
+            if (!IsToggleKey(wParam)) {
+                Uint64 timestamp = WIN_GetEventTimestamp();
+                SDL_SendKeyboardKey(timestamp, SDL_GLOBAL_KEYBOARD_ID, rawcode, code, true);
+                if (IsReleaseOnlyKey(code)) {
+                    SDL_SendKeyboardKey(timestamp, SDL_GLOBAL_KEYBOARD_ID, rawcode, code, false);
+                }
+            }
         }
     }
 
@@ -1732,10 +1801,16 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         const bool *keyboardState = SDL_GetKeyboardState(NULL);
 
         if (virtual_key || !data->videodata->raw_keyboard_enabled || data->window->text_input_active) {
-            if (code == SDL_SCANCODE_PRINTSCREEN && !keyboardState[code]) {
-                SDL_SendKeyboardKey(WIN_GetEventTimestamp(), SDL_GLOBAL_KEYBOARD_ID, rawcode, code, true);
+            if (IsToggleKey(wParam)) {
+                Uint64 timestamp = WIN_GetEventTimestamp();
+                SDL_SendKeyboardKey(timestamp, SDL_GLOBAL_KEYBOARD_ID, rawcode, code, true);
+                SDL_SendKeyboardKey(timestamp, SDL_GLOBAL_KEYBOARD_ID, rawcode, code, false);
+            } else {
+                if (code == SDL_SCANCODE_PRINTSCREEN && !keyboardState[code]) {
+                    SDL_SendKeyboardKey(WIN_GetEventTimestamp(), SDL_GLOBAL_KEYBOARD_ID, rawcode, code, true);
+                }
+                SDL_SendKeyboardKey(WIN_GetEventTimestamp(), SDL_GLOBAL_KEYBOARD_ID, rawcode, code, false);
             }
-            SDL_SendKeyboardKey(WIN_GetEventTimestamp(), SDL_GLOBAL_KEYBOARD_ID, rawcode, code, false);
         }
     }
         returnCode = 0;
@@ -1989,7 +2064,17 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                 w = rect.right;
                 h = rect.bottom;
 
+                bool resized = false;
+                if (w != data->window->w || h != data->window->h) {
+                    resized = true;
+                }
+
                 SDL_SendWindowEvent(data->window, SDL_EVENT_WINDOW_RESIZED, w, h);
+
+                if (resized && data->in_modal_loop) {
+                    // Make sure we render with the new size immediately
+                    SDL_OnWindowLiveResizeUpdate(data->window);
+                }
             }
         }
 
@@ -2054,6 +2139,11 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             }
 #endif
 #endif
+            return 0;
+        }
+        if (wParam == (UINT_PTR)WIN_UpdateDisplayHDRProperties) {
+            KillTimer(hwnd, (UINT_PTR)WIN_UpdateDisplayHDRProperties);
+            WIN_UpdateDisplayHDRProperties(SDL_GetVideoDevice());
             return 0;
         }
     } break;
@@ -2379,6 +2469,9 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
     {
         // Reacquire displays if any were added or removed
         WIN_RefreshDisplays(SDL_GetVideoDevice());
+
+        // The output may still be switching HDR on or off, so check the HDR properties again later
+        SetTimer(hwnd, (UINT_PTR)WIN_UpdateDisplayHDRProperties, 1000, NULL);
     } break;
 
     case WM_NCCALCSIZE:

@@ -15,37 +15,34 @@ UPSTREAM IDENTITY
 Project        : SDL - Simple DirectMedia Layer, version 3
 Upstream URL   : https://github.com/libsdl-org/SDL
 Branch         : main
-Snapshot commit: 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef
-Commit subject : "Ignore mouse motion that was queued before our warp on macOS"
-Author date    : 2026-12-14 14:01:05 -0800
-Commit date    : 2026-12-14 14:05:07 -0800
-CodeBrix name  : 3.5.0.20261214  (version header + the commit's date; the name
+Snapshot commit: 4cca33892a8d878b8eb1466c22bc71d093a0e18e
+Commit subject : "Fixed PlayStation Vita build"
+Author date    : 2026-12-26 11:18:35 -0800
+Commit date    : 2026-12-26 11:18:35 -0800
+CodeBrix name  : 3.5.3.20261226  (version header + the commit's date; the name
                  this repository uses for this snapshot)
-Version header : 3.5.0   (include/SDL3/SDL_version.h: SDL_MAJOR_VERSION 3,
-                          SDL_MINOR_VERSION 5, SDL_MICRO_VERSION 0)
-                 => SDL_GetVersion() returns 3005000; Linux SONAME libSDL3.so.0
-                 SDL_GetRevision() of our builds: SDL-3.5.0-5b2815e (pinned in
-                 ../linux/pins.env and ../android/pins.json, because this copy
-                 has no .git to describe)
+Version header : 3.5.3   (include/SDL3/SDL_version.h: SDL_MAJOR_VERSION 3,
+                          SDL_MINOR_VERSION 5, SDL_MICRO_VERSION 3)
+                 => SDL_GetVersion() returns 3005003; Linux SONAME libSDL3.so.0
+                 SDL_GetRevision() of our builds: SDL-3.5.3-4cca338-codebrix
+                 (pinned in ../linux/pins.env and ../android/pins.json, because
+                 this copy has no .git to describe; -codebrix marks the
+                 patches in ../patches)
 Licence        : zlib - the full text is LICENSE.txt beside this file,
                  Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>.
                  It is shipped beside every binary as LICENSE-SDL3.txt.
 
 THIS IS NOT A TAGGED SDL RELEASE - AND WHY
 --------------------------------------------------------------------------------
-3.5.0 is SDL's in-development version number on the main branch; there is no
-release-3.5.0 tag (SDL's odd/even policy - docs/README-versions.md: an odd
+3.5.3 is SDL's in-development version number on the main branch; there is no
+release-3.5.3 tag (SDL's odd/even policy - docs/README-versions.md: an odd
 minor number is a development line, the next stable release is 3.6.0). New
 API in this snapshot is marked "(since SDL 3.6.0)" in the headers.
 
-The commit is chosen deliberately: it was the newest commit on SDL's main
-branch on 2026-12-14 (Jeremy's ruling, 2026-12-14). CodeBrix.Sdl3 will move to
-the tagged 3.6.0 release when there is one, but could not wait for it; this
-snapshot brings 733 upstream commits beyond ea7a2da (the SDL commit ppy/SDL3-CS
-2026.1002.x pins) and 1056 beyond the previous snapshot. Some of the newest
-upstream work was still settling at this commit - the experimental WebGPU GPU
-backend (SDL_wgpu.h) and the reworked system-tray API (SDL_tray.h) - and may
-change again before 3.6.0.
+The commit was chosen by Jeremy on 2026-12-26, that day's newest at the time:
+221 commits after the previous snapshot, and 109 after the preview-3.5.2 tag,
+SDL's beta preview of 3.6. This repository moves to the tagged 3.6.0 release
+when there is one.
 
 There is no ppy/SDL3-CS release for this commit. The C# bindings are
 regenerated against it with ../../tools/sdl3_binding_generation/ (the same
@@ -56,33 +53,27 @@ When the snapshot moves again, it is replaced as a whole by a new one, this
 file is rewritten, the bindings are regenerated and every native is rebuilt -
 never a partial update.
 
-PREVIOUS SNAPSHOT, AND WHAT STILL COMES FROM IT
+PREVIOUS SNAPSHOTS
 --------------------------------------------------------------------------------
-Until 2026-12-14 this folder held SDL commit
-a8591d943b7079b17fdd018dc04ec9c71dc94ae4 ("Fix #15985", 2026-07-19, version
-header 3.5.0) - the commit ppy/SDL3-CS 2026.722.0 pins, copied on 2026-10-01.
-
-On 2026-12-14 the generated bindings in ../../src/CodeBrix.Sdl3/Bindings/ClangSharp/
-were regenerated from this snapshot, and the Linux and Android natives and the
-Android bridge jar in ../../native_libraries/ were rebuilt from it. On
-2026-12-19 the four Windows and macOS binaries, until then adopted from ppy
-(built from the previous snapshot), were rebuilt from it as well, so nothing
-shipped comes from the previous snapshot any more; ../BUILD-PROVENANCE.txt
-records each binary.
+  2026-12-14 to 2026-12-26  5b2815e50c4f1f44875cf2eb40d421ca5fe41eef
+                            (3.5.0.20261214)
+  2026-10-01 to 2026-12-14  a8591d943b7079b17fdd018dc04ec9c71dc94ae4
+                            (2026-07-19, the commit ppy/SDL3-CS 2026.722.0 pins)
+../BUILD-PROVENANCE.txt records which snapshot each shipped binary comes from.
 
 HOW THE COPY WAS MADE
 --------------------------------------------------------------------------------
-Copied on 2026-12-14 from a fresh clone of https://github.com/libsdl-org/SDL,
+Copied on 2026-12-26 from a fresh clone of https://github.com/libsdl-org/SDL,
 checked out at the pinned commit:
 
     git clone --filter=blob:none --no-checkout \
         https://github.com/libsdl-org/SDL <scratch>/SDL
-    git -C <scratch>/SDL checkout 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef
+    git -C <scratch>/SDL checkout 4cca33892a8d878b8eb1466c22bc71d093a0e18e
 
 and this identity check of the source, run before copying:
 
     $ git -C <scratch>/SDL rev-parse HEAD
-    5b2815e50c4f1f44875cf2eb40d421ca5fe41eef
+    4cca33892a8d878b8eb1466c22bc71d093a0e18e
 
 The folder was then replaced as a whole with exactly this command (--delete
 removes every file of the previous snapshot that upstream no longer has; the
@@ -94,7 +85,7 @@ UPSTREAM.txt exclusion keeps this file):
 
 Everything in the upstream working tree was copied EXCEPT the .git directory.
 There were no build directories in the checkout, so nothing else was skipped.
-2434 files, about 56 MB, equal to `git ls-files | wc -l` of the upstream
+2432 files, about 54 MB, equal to `git ls-files | wc -l` of the upstream
 checkout. The upstream android-project/, openharmony-project/, VisualC/,
 VisualC-GDK/, Xcode/, build-scripts/, cmake/, docs/, examples/, include/, src/,
 test/ and wayland-protocols/ are all present, so the snapshot is a complete
@@ -113,10 +104,10 @@ upstream's tree):
     find . -type f ! -path ./UPSTREAM.txt | LC_ALL=C sort \
         | xargs -d '\n' sha256sum | sha256sum
 
-    56336f5f48cb071fdb9a82f1de2a0efd52d8adea6c19eb8eeef3a75b1acf9f16  -
+    cd8659af996c6edaa708d3551f048cb40a10fd1c756a3f803be589af08747eb9  -
 
 The same command run in the upstream checkout (with `-path ./.git -prune`
-instead of the UPSTREAM.txt exclusion) gave the same value on 2026-12-14.
+instead of the UPSTREAM.txt exclusion) gave the same value on 2026-12-26.
 
 NOT MODIFIED
 --------------------------------------------------------------------------------
@@ -124,9 +115,9 @@ No file in this folder has been modified, renamed, reformatted or deleted, and
 none ever should be. This file (UPSTREAM.txt) is the ONLY addition, and it is a
 new file, not an edit of an upstream one.
 
-If a future build ever needs a change to this source, it goes in
+A change our builds need goes in
 ../patches/*.patch and is applied by the build scripts into a scratch copy at
-build time, never into this folder. As of 2026-12-14 there are no patches.
+build time, never into this folder. There are two: see ../patches/README.txt.
 
 NINETEEN FILES THAT UPSTREAM'S OWN .gitignore HIDES - COMMIT THEM WITH -f
 --------------------------------------------------------------------------------
@@ -157,9 +148,8 @@ repository silently leaves these 19 files out. They must be added once with -f:
       sdl3-native-tools/SDL/src/render/gpu/shaders/tri_color.vert.hlsl \
       sdl3-native-tools/SDL/src/render/gpu/shaders/tri_texture.vert.hlsl
 
-Fourteen of them were already tracked from the previous snapshot (once
-tracked, ignore rules no longer apply to them); the five new in this snapshot
-are the four openharmony-project/ files and color_pq.frag.hlsl. None of the 19
+The list is the same as the previous snapshot's, and all 19 are tracked already
+(once tracked, ignore rules no longer apply to them). None of the 19
 is an input to any build in this repository (packaging templates, the
 OpenHarmony sample project, and the HLSL sources of shaders that are also
 present precompiled), but the snapshot is only complete - and the tree checksum
@@ -179,7 +169,7 @@ proves this on every run by building with no network interface.
 VERIFYING THIS SNAPSHOT AGAINST UPSTREAM (optional, needs network)
 --------------------------------------------------------------------------------
     git clone https://github.com/libsdl-org/SDL /tmp/sdl-verify
-    git -C /tmp/sdl-verify checkout 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef
+    git -C /tmp/sdl-verify checkout 4cca33892a8d878b8eb1466c22bc71d093a0e18e
     diff -r -x '.git' -x 'UPSTREAM.txt' /tmp/sdl-verify .   # expect no differences
 
 That check is a convenience for a human, not a build step: nothing in the build

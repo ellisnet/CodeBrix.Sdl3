@@ -108,6 +108,10 @@ Kept at 3.5.0.20261214 (5b2815e), each traced to the upstream commit:
   tray    SDL_PROP_TRAY_CREATE_LEFTCLICK/RIGHTCLICK/MIDDLECLICK_CALLBACK_POINTER
           (1d62511f5 / f6c10d8fc): still honoured, translated to the new
           activate / context-menu / secondary-activate callbacks
+Kept at 3.5.3.20261226 (4cca338):
+  hint    SDL_HINT_OPENVR_LIBRARY and property
+          SDL_PROP_WINDOW_OPENVR_OVERLAY_ID_NUMBER (the OpenVR video driver was
+          removed) - no effect now
 
 RUNNING IT - CodeBrix.Sdl3.BindingGenerator (the normal way)
 ------------------------------------------------------------
@@ -287,6 +291,12 @@ The bindings were then regenerated against the vendored SDL, commit 5b2815e
 41 identical, none added or removed; 29 new functions and about 90 new constants
 and enum values. Nine names SDL removed or renamed are kept (see ADDITIVE-ONLY),
 and the check passed.
+
+On 2026-12-26 they were regenerated against commit 4cca338 (3.5.3.20261226): 7
+files changed, none added or removed; nine GPU functions, the hold event, the
+notification-dismissed event and five gamepad types are new. SDL_KMOD_SHORTCUT is
+hand-written in Bindings/SDL_keycode.cs, because its value depends on the platform
+(the generator sees only the Linux one).
 
 On 2026-12-15 the friendly overloads moved from a Roslyn source generator (which
 ran inside the compiler and so pinned its Microsoft.CodeAnalysis packages to the

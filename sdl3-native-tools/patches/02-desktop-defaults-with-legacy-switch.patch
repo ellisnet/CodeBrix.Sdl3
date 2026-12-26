@@ -1,0 +1,255 @@
+CodeBrix patch 02: defaults for desktop apps, and a switch back to SDL's own
+
+  - Unset hints read as: click-through on, macOS scroll momentum on, macOS
+    Ctrl+click = right click, X11 compositor bypass off, Windows 1 ms timer off.
+  - Alt+Space opens the window menu on Windows.
+  - CODEBRIX_SDL_LEGACY_DEFAULTS=1 (hint or environment variable) brings back
+    SDL's own defaults. It outlives SDL_Quit(). Goes on top of patch 01.
+
+diff --git a/src/SDL_hints.c b/src/SDL_hints.c
+index 91a14ef..5a478c6 100644
+--- a/src/SDL_hints.c
++++ b/src/SDL_hints.c
+@@ -42,6 +42,51 @@ typedef struct SDL_Hint
+ 
+ static SDL_AtomicU32 SDL_hint_props;
+ 
++/* CodeBrix: defaults for desktop applications, used while neither the app nor
++   the environment has set the hint. SDL_GetHint() reports them, so every place
++   that reads the hint sees them, and they hold again after SDL_Quit().
++
++   Setting SDL_HINT_CODEBRIX_LEGACY_DEFAULTS (a hint or an environment variable
++   of that name) to "1" brings back SDL's own defaults, all at once. Unlike
++   other hints it outlives SDL_Quit(). Two defaults that are not a plain hint
++   value follow it too: the screen saver at startup (SDL_video.c) and Alt+Space
++   on Windows (SDL_windowsvideo.c). */
++#define SDL_HINT_CODEBRIX_LEGACY_DEFAULTS "CODEBRIX_SDL_LEGACY_DEFAULTS"
++
++static const struct
++{
++    const char *name;
++    const char *value;
++} SDL_desktop_defaults[] = {
++    { SDL_HINT_MAC_CTRL_CLICK_EMULATE_RIGHT_CLICK, "1" },
++    { SDL_HINT_MAC_SCROLL_MOMENTUM, "1" },
++    { SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1" },
++    { SDL_HINT_TIMER_RESOLUTION, "0" },
++    { SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR, "0" },
++};
++
++// What the app asked for: 0 = nothing, 1 = desktop defaults, 2 = legacy defaults
++static SDL_AtomicInt SDL_legacy_defaults;
++
++bool SDL_UsingLegacyDefaults(void)
++{
++    const char *env = SDL_getenv(SDL_HINT_CODEBRIX_LEGACY_DEFAULTS);
++    if (env && *env) {
++        return SDL_GetStringBoolean(env, false);
++    }
++    return SDL_GetAtomicInt(&SDL_legacy_defaults) == 2;
++}
++
++// The value a hint has when nobody set it; NULL for all but the few above
++static const char *GetUnsetHintValue(const char *name)
++{
++    for (int i = 0; i < (int)SDL_arraysize(SDL_desktop_defaults); ++i) {
++        if (SDL_strcmp(name, SDL_desktop_defaults[i].name) == 0) {
++            return SDL_UsingLegacyDefaults() ? NULL : SDL_desktop_defaults[i].value;
++        }
++    }
++    return NULL;
++}
+ 
+ void SDL_InitHints(void)
+ {
+@@ -102,6 +147,35 @@ static const char *GetHintEnvironmentVariable(const char *name)
+     return result;
+ }
+ 
++static void SetLegacyDefaults(int legacy)
++{
++    const bool before = SDL_UsingLegacyDefaults();
++    SDL_SetAtomicInt(&SDL_legacy_defaults, legacy);
++    const bool after = SDL_UsingLegacyDefaults();
++
++    const SDL_PropertiesID hints = GetHintProperties(false);
++    if (before == after || !hints) {
++        return;
++    }
++
++    // Tell whoever already watches one of these hints, if it is still at its default
++    SDL_LockProperties(hints);
++    for (int i = 0; i < (int)SDL_arraysize(SDL_desktop_defaults); ++i) {
++        const char *name = SDL_desktop_defaults[i].name;
++        const char *value = SDL_desktop_defaults[i].value;
++        SDL_Hint *hint = (SDL_Hint *)SDL_GetPointerProperty(hints, name, NULL);
++        if (hint && !hint->value && !GetHintEnvironmentVariable(name)) {
++            for (SDL_HintWatch *entry = hint->callbacks; entry;) {
++                // Save the next entry in case this one is deleted
++                SDL_HintWatch *next = entry->next;
++                entry->callback(entry->userdata, name, before ? NULL : value, after ? NULL : value);
++                entry = next;
++            }
++        }
++    }
++    SDL_UnlockProperties(hints);
++}
++
+ bool SDL_SetHintWithPriority(const char *name, const char *value, SDL_HintPriority priority)
+ {
+     CHECK_PARAM(!name || !*name) {
+@@ -113,6 +187,11 @@ bool SDL_SetHintWithPriority(const char *name, const char *value, SDL_HintPriori
+         return SDL_SetError("An environment variable is taking priority");
+     }
+ 
++    if (SDL_strcmp(name, SDL_HINT_CODEBRIX_LEGACY_DEFAULTS) == 0) {
++        SetLegacyDefaults((value && *value) ? (SDL_GetStringBoolean(value, false) ? 2 : 1) : 0);
++        return true;
++    }
++
+     const SDL_PropertiesID hints = GetHintProperties(true);
+     if (!hints) {
+         return false;
+@@ -133,7 +212,7 @@ bool SDL_SetHintWithPriority(const char *name, const char *value, SDL_HintPriori
+                 while (entry) {
+                     // Save the next entry in case this one is deleted
+                     SDL_HintWatch *next = entry->next;
+-                    entry->callback(entry->userdata, name, old_value, value);
++                    entry->callback(entry->userdata, name, old_value, value ? value : GetUnsetHintValue(name));
+                     entry = next;
+                 }
+                 SDL_free(old_value);
+@@ -169,6 +248,11 @@ bool SDL_ResetHint(const char *name)
+         return SDL_InvalidParamError("name");
+     }
+ 
++    if (SDL_strcmp(name, SDL_HINT_CODEBRIX_LEGACY_DEFAULTS) == 0) {
++        SetLegacyDefaults(0);
++        return true;
++    }
++
+     const char *env = GetHintEnvironmentVariable(name);
+ 
+     const SDL_PropertiesID hints = GetHintProperties(false);
+@@ -191,7 +275,7 @@ bool SDL_ResetHint(const char *name)
+             for (SDL_HintWatch *entry = hint->callbacks; entry;) {
+                 // Save the next entry in case this one is deleted
+                 SDL_HintWatch *next = entry->next;
+-                entry->callback(entry->userdata, name, old_value, env);
++                entry->callback(entry->userdata, name, old_value, env ? env : GetUnsetHintValue(name));
+                 entry = next;
+             }
+         }
+@@ -234,7 +318,7 @@ static void SDLCALL ResetHintsCallback(void *userdata, SDL_PropertiesID hints, c
+         while (entry) {
+             // Save the next entry in case this one is deleted
+             SDL_HintWatch *next = entry->next;
+-            entry->callback(entry->userdata, name, old_value, env);
++            entry->callback(entry->userdata, name, old_value, env ? env : GetUnsetHintValue(name));
+             entry = next;
+         }
+     }
+@@ -254,6 +338,7 @@ static void SDLCALL ResetHintsCallback(void *userdata, SDL_PropertiesID hints, c
+ 
+ void SDL_ResetHints(void)
+ {
++    SetLegacyDefaults(0);
+     SDL_EnumerateProperties(GetHintProperties(false), ResetHintsCallback, NULL);
+ }
+ 
+@@ -270,6 +355,11 @@ const char *SDL_GetHint(const char *name)
+ 
+     const char *result = GetHintEnvironmentVariable(name);
+ 
++    if (!result && SDL_strcmp(name, SDL_HINT_CODEBRIX_LEGACY_DEFAULTS) == 0) {
++        const int legacy = SDL_GetAtomicInt(&SDL_legacy_defaults);
++        return legacy ? ((legacy == 2) ? "1" : "0") : NULL;
++    }
++
+     const SDL_PropertiesID hints = GetHintProperties(false);
+     if (hints) {
+         SDL_LockProperties(hints);
+@@ -284,7 +374,7 @@ const char *SDL_GetHint(const char *name)
+         SDL_UnlockProperties(hints);
+     }
+ 
+-    return result;
++    return result ? result : GetUnsetHintValue(name);
+ }
+ 
+ int SDL_GetStringInteger(const char *value, int default_value)
+diff --git a/src/SDL_hints_c.h b/src/SDL_hints_c.h
+index d740eb7..9f5dd77 100644
+--- a/src/SDL_hints_c.h
++++ b/src/SDL_hints_c.h
+@@ -30,4 +30,7 @@ extern bool SDL_GetStringBoolean(const char *value, bool default_value);
+ extern int SDL_GetStringInteger(const char *value, int default_value);
+ extern void SDL_QuitHints(void);
+ 
++// CodeBrix: true if the app (or the environment) asked for SDL's original defaults.
++extern bool SDL_UsingLegacyDefaults(void);
++
+ #endif // SDL_hints_c_h_
+diff --git a/src/video/SDL_video.c b/src/video/SDL_video.c
+index 16b3b38..4747081 100644
+--- a/src/video/SDL_video.c
++++ b/src/video/SDL_video.c
+@@ -727,8 +727,9 @@ bool SDL_InitVideo(const char *driver_name)
+     SDL_AddHintCallback(SDL_HINT_VIDEO_SYNC_WINDOW_OPERATIONS, SDL_SyncHintWatcher, NULL);
+ 
+     /* CodeBrix: leave the screen saver alone by default. An app that wants it
+-       off says so, and says why: see SDL_DisableScreenSaver(). */
+-    if (!SDL_GetHintBoolean(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, true)) {
++       off says so, and says why: see SDL_DisableScreenSaver(). With the
++       legacy defaults it is off from the start, if the app has said why. */
++    if (!SDL_GetHintBoolean(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, !SDL_UsingLegacyDefaults())) {
+         SDL_DisableScreenSaver();
+     }
+ 
+diff --git a/src/video/windows/SDL_windowsevents.c b/src/video/windows/SDL_windowsevents.c
+index cc6d7bd..c0a742c 100644
+--- a/src/video/windows/SDL_windowsevents.c
++++ b/src/video/windows/SDL_windowsevents.c
+@@ -2338,7 +2338,7 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
+     case WM_SYSCOMMAND:
+     {
+         if (!g_WindowsEnableMenuMnemonics) {
+-            if ((wParam & 0xFFF0) == SC_KEYMENU) {
++            if ((wParam & 0xFFF0) == SC_KEYMENU && !(g_WindowsEnableAltSpace && lParam == ' ')) {
+                 return 0;
+             }
+         }
+diff --git a/src/video/windows/SDL_windowsvideo.c b/src/video/windows/SDL_windowsvideo.c
+index 111ee75..cb2728c 100644
+--- a/src/video/windows/SDL_windowsvideo.c
++++ b/src/video/windows/SDL_windowsvideo.c
+@@ -142,6 +142,7 @@ static void WIN_VideoPreQuit(SDL_VideoDevice *_this);
+ // Hints
+ bool g_WindowsEnableMessageLoop = true;
+ bool g_WindowsEnableMenuMnemonics = false;
++bool g_WindowsEnableAltSpace = false;
+ bool g_WindowFrameUsableWhileCursorHidden = true;
+ 
+ static void SDLCALL UpdateWindowsRawKeyboard(void *userdata, const char *name, const char *oldValue, const char *newValue)
+@@ -180,6 +181,9 @@ static void SDLCALL UpdateWindowsEnableMessageLoop(void *userdata, const char *n
+ static void SDLCALL UpdateWindowsEnableMenuMnemonics(void *userdata, const char *name, const char *oldValue, const char *newValue)
+ {
+     g_WindowsEnableMenuMnemonics = SDL_GetStringBoolean(newValue, false);
++
++    // CodeBrix: Alt+Space opens the window menu unless the hint is off or the legacy defaults are used.
++    g_WindowsEnableAltSpace = SDL_GetStringBoolean(newValue, !SDL_UsingLegacyDefaults());
+ }
+ 
+ static void SDLCALL UpdateWindowFrameUsableWhileCursorHidden(void *userdata, const char *name, const char *oldValue, const char *newValue)
+diff --git a/src/video/windows/SDL_windowsvideo.h b/src/video/windows/SDL_windowsvideo.h
+index 618f4da..a808ace 100644
+--- a/src/video/windows/SDL_windowsvideo.h
++++ b/src/video/windows/SDL_windowsvideo.h
+@@ -667,6 +667,7 @@ struct SDL_VideoData
+ 
+ extern bool g_WindowsEnableMessageLoop;
+ extern bool g_WindowsEnableMenuMnemonics;
++extern bool g_WindowsEnableAltSpace;
+ extern bool g_WindowFrameUsableWhileCursorHidden;
+ 
+ typedef struct IDirect3D9 IDirect3D9;

@@ -8,21 +8,22 @@ repository, by:
 run inside the codebrix-sdl3-build-x86_64 tool image (sdl3-native-tools/linux/)
 with the network DISABLED and the Android NDK mounted read-only. Nothing was
 downloaded; the compiler and sysroot are the NDK's, not the container's.
-Re-running that command reproduces this binary: a second from-scratch build on
-2026-12-14 and a third with -DSDL_WEBGPU=OFF explicit on 2026-12-15 gave
-byte-identical stripped AND unstripped files. See
+Re-running that command reproduces this binary: it was built from scratch twice on
+2026-12-26 and came out byte-identical, stripped and unstripped. See
 sdl3-native-tools/android/README.txt.
 
-SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
-                    CodeBrix name 3.5.0.20261214
-SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+SDL version       : 3.5.3 (development snapshot - NOT a tagged SDL release);
+                    CodeBrix name 3.5.3.20261226
+SDL commit        : 4cca33892a8d878b8eb1466c22bc71d093a0e18e ("Fixed PlayStation Vita build", 2026-12-26)
                     SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
 Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
-Patches applied   : none
-SDL_GetRevision() : SDL-3.5.0-5b2815e (the string is in the binary)
+Patches applied   : 01-screensaver-opt-in-with-reason.patch,
+                    02-desktop-defaults-with-legacy-switch.patch
+                    (sdl3-native-tools/patches/README.txt)
+SDL_GetRevision() : SDL-3.5.3-4cca338-codebrix (the string is in the binary)
 
-Built             : 2026-12-15 19:24:53 UTC
-Build duration    : 14s (configure + compile + strip + gates, this ABI)
+Built             : 2026-12-26 21:19:20 UTC
+Build duration    : 31s (configure + compile + strip + gates, this ABI)
 Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64, podman
 Network           : DISABLED during this build (podman --network none)
 Tool image        : codebrix-sdl3-build-x86_64 (linux/Containerfile.x86_64 on the
@@ -37,7 +38,7 @@ CMake options     : -G Ninja -DCMAKE_TOOLCHAIN_FILE=<NDK>/build/cmake/android.to
                     -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON
                     -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF
                     -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_ANDROID_JAR=OFF
-                    -DSDL_WEBGPU=OFF -DSDL_REVISION=SDL-3.5.0-5b2815e
+                    -DSDL_WEBGPU=OFF -DSDL_REVISION=SDL-3.5.3-4cca338-codebrix
                     CMAKE_C_FLAGS/CMAKE_CXX_FLAGS="-g -ffile-prefix-map=<scratch>/SDL=SDL
                       -ffile-prefix-map=<scratch>/build=build -ffile-prefix-map=<NDK>=ndk
                       -fdebug-compilation-dir=build"
@@ -64,16 +65,16 @@ Dynamic deps      : libm.so libdl.so liblog.so libandroid.so libOpenSLES.so libG
                     libvulkan, libEGL, libcamera2ndk, libmediandk and
                     libopenxr_loader are dlopen()ed at run time, not NEEDED)
 PT_LOAD alignment : 16384 16384 16384 16384 (16 KB page-size ready)
-Exports           : 1336 dynamic symbols (1335 SDL_* + JNI_OnLoad)
+Exports           : 1345 dynamic symbols (1344 SDL_* + JNI_OnLoad)
 JNI               : JNI_OnLoad exported; all 67 native methods declared by the
                     bridge's Java sources (SDL3AndroidBridge.jar, built from the
                     same commit) are named in its RegisterNatives tables
-Build-id (sha1)   : 81703c6d643c8703317134bf65e0447f3a627d8e
+Build-id (sha1)   : 0f9e8b854951724af1eba47dea94851ec18f30b8
 
-Output SHA-256    : 43cfe818dfb6e675b81006e8b9925d4efeb2c3ff290f7f74445df39b0189e494
-Output size       : 2508288 bytes
-Unstripped SHA-256: 08432ff444cbbd10d26e3b68da225518cbddedd1b766da3a7d8c41dff13f5458
-Unstripped size   : 11462600 bytes
+Output SHA-256    : 71638192f6335d1720cf2d61eef21224d65801fea639f7c708a88df6b02cb38b
+Output size       : 2533880 bytes
+Unstripped SHA-256: b4a31306f9b1bb27e603424f1fac8ad3dfdcc885714d3dfb3c5e20248d6eb9ce
+Unstripped size   : 11565536 bytes
                     (stored in sdl3-native-tools/unstripped/android-x64/libSDL3.so)
 
 Gate              : sdl3-native-tools/android/verify.py on both twins - ELF64
@@ -85,11 +86,15 @@ Gate              : sdl3-native-tools/android/verify.py on both twins - ELF64
                     Java native-method registration, build-id present and equal
                     in both twins - ALL PASSED
 
-Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
-                    2508288 bytes, 1336 dynamic symbols (1335 SDL_* + JNI_OnLoad).
-                    Same SONAME, NEEDED list, API floor and 16 KB alignment.
+Previous build    : SDL 5b2815e (2026-12-14, built here the same way):
+                    2508288 bytes. Same SONAME, NEEDED list, API floor and 16 KB
+                    alignment.
 
-Vendored on       : 2026-12-14
+Run on a device   : 2026-12-26, x86_64 laptop running Android (API 33): window and
+                    renderer, desktop defaults, screen saver with and without a
+                    reason, notification-dismissed events - all as expected
+
+Vendored on       : 2026-12-26
 
 LICENSE-SDL3.txt beside this file is SDL's LICENSE.txt, verbatim. SDL is
 licensed under the zlib license, Copyright (C) 1997-2026 Sam Lantinga. See

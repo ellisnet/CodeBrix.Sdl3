@@ -4,8 +4,8 @@ and SDL3AndroidBridge.jar
 ================================================================================
 
 The source is ../SDL, the same unmodified vendored snapshot as every other build
-(SDL commit 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef, version header 3.5.0,
-CodeBrix name 3.5.0.20261214, zlib). No patches are required. Nothing is downloaded during a build, and
+(SDL commit 4cca33892a8d878b8eb1466c22bc71d093a0e18e, version header 3.5.3,
+CodeBrix name 3.5.3.20261226, zlib), with ../patches applied. Nothing is downloaded during a build, and
 nothing in a dotnet build invokes these scripts.
 
   pins.json      NDK revision, API floor, cmake/ninja minimums, SDL commit, the
@@ -50,7 +50,7 @@ registration tables, so a mismatched pair fails the gate.
 
 build-jar.sh is ppy/SDL3-CS's five-line recipe made reproducible:
   javac --release 11 -encoding utf8 -classpath <android.jar> org/libsdl/app/*.java
-  jar --create --date=2026-12-14T00:00:00Z <sorted class list>
+  jar --create --date=2026-12-26T00:00:00Z <sorted class list>
 --release 11 gives class file version 55, what SDL's own Gradle project targets.
 -DSDL_ANDROID_JAR=OFF keeps SDL's CMake from trying to build its own jar.
 
@@ -72,7 +72,7 @@ built on Linux x64 (LMDE 7 / Debian 13).
       python3 -m venv ~/.venvs/codebrix-sdl3-android
       ~/.venvs/codebrix-sdl3-android/bin/python -m pip install cmake==4.4.3 ninja==1.13.2
       export PATH="$HOME/.venvs/codebrix-sdl3-android/bin:$PATH"
-  * patch, only if ../patches ever holds *.patch files.
+  * patch, for ../patches.
   * For the jar: a JDK with javac and jar, 19 or newer (`jar --date` needs 19;
     javac --release 11 needs 11). JDK 25 is pinned for byte-identical output
     (pins.json jar.jdk_major); another JDK prints a NOTE and still works. Debian:
@@ -105,7 +105,7 @@ android.toolchain.cmake and these options:
   -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_ANDROID_JAR=OFF
   -DSDL_WEBGPU=OFF (no WebGPU / Dawn in SDL, ever; build.py also asserts that
                    SDL's CMake summary reports it OFF)
-  -DSDL_REVISION=SDL-3.5.0-5b2815e
+  -DSDL_REVISION=SDL-3.5.3-4cca338-codebrix
   C/C++ flags : -g, -ffile-prefix-map for the scratch source, build and NDK
                 folders, -fdebug-compilation-dir=build (no build path in the
                 binaries or their debug info)

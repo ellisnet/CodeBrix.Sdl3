@@ -35,4 +35,10 @@ public static partial class SDL3
     /// SDL no longer uses one, so setting it has no effect.
     /// </summary>
     public static ReadOnlySpan<byte> SDL_HINT_JOYSTICK_THREAD => "SDL_JOYSTICK_THREAD"u8;
+
+    /// <summary>
+    /// Removed by SDL (2026-12, the OpenVR video driver was dropped); kept for compatibility. It named
+    /// the library that driver loaded, so setting it has no effect.
+    /// </summary>
+    public static ReadOnlySpan<byte> SDL_HINT_OPENVR_LIBRARY => "SDL_OPENVR_LIBRARY"u8;
 }

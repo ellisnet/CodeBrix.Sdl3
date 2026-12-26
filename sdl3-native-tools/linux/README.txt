@@ -243,7 +243,7 @@ smoke test is item 8 but runs before item 9; both always run.)
      build-id (the link between a crash dump and the twin's symbols).
   8. dlopen smoke test - ../smoke-test.c, compiled in the container, loads the
      STAGED (stripped) library the way .NET does, resolves 24 entry points,
-     checks SDL_GetVersion() == 3005000, prints the revision and every compiled-
+     checks SDL_GetVersion() == 3005003, prints the revision and every compiled-
      in video / audio / render driver, sets SDL_VIDEO_DRIVER=dummy,
      SDL_Init(VIDEO), creates a hidden window and a renderer, clears to a known
      colour and reads a pixel back, then tears everything down and SDL_Quit()s.

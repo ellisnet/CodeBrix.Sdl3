@@ -367,6 +367,22 @@ SDL_WindowFlags X11_GetNetWMState(SDL_VideoDevice *_this, SDL_Window *window, Wi
     return flags;
 }
 
+static bool X11_WindowUsesEGL(SDL_VideoDevice *_this, SDL_Window *window)
+{
+#if defined(SDL_VIDEO_OPENGL_ES) || defined(SDL_VIDEO_OPENGL_ES2) || defined(SDL_VIDEO_OPENGL_EGL)
+    if ((window->flags & SDL_WINDOW_OPENGL) &&
+        ((_this->gl_config.profile_mask == SDL_GL_CONTEXT_PROFILE_ES) ||
+         SDL_GetHintBoolean(SDL_HINT_VIDEO_FORCE_EGL, false))
+#ifdef SDL_VIDEO_OPENGL_GLX
+        && (!_this->gl_data || X11_GL_UseEGL(_this))
+#endif
+    ) {
+        return true;
+    }
+#endif
+    return false;
+}
+
 static bool SetupWindowData(SDL_VideoDevice *_this, SDL_Window *window, Window w)
 {
     SDL_VideoData *videodata = _this->internal;
@@ -447,14 +463,7 @@ static bool SetupWindowData(SDL_VideoDevice *_this, SDL_Window *window, Window w
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, data->xwindow);
 
 
-#if defined(SDL_VIDEO_OPENGL_ES) || defined(SDL_VIDEO_OPENGL_ES2) || defined(SDL_VIDEO_OPENGL_EGL)
-    if ((window->flags & SDL_WINDOW_OPENGL) &&
-        ((_this->gl_config.profile_mask == SDL_GL_CONTEXT_PROFILE_ES) ||
-         SDL_GetHintBoolean(SDL_HINT_VIDEO_FORCE_EGL, false))
-#ifdef SDL_VIDEO_OPENGL_GLX
-        && (!_this->gl_data || X11_GL_UseEGL(_this))
-#endif
-    ) {
+    if (X11_WindowUsesEGL(_this, window)) {
 #ifdef SDL_VIDEO_OPENGL_EGL
         if (!_this->egl_data) {
             goto error_cleanup;
@@ -472,7 +481,6 @@ static bool SetupWindowData(SDL_VideoDevice *_this, SDL_Window *window, Window w
         goto error_cleanup;
 #endif // SDL_VIDEO_OPENGL_EGL
     }
-#endif
 
     // All done!
     window->internal = data;
@@ -1785,7 +1793,7 @@ void X11_MinimizeWindow(SDL_VideoDevice *_this, SDL_Window *window)
     SDL_DisplayData *displaydata = SDL_GetDisplayDriverDataForWindow(window);
     Display *display = data->videodata->display;
 
-    if (data->pending_operation & SDL_WINDOW_FULLSCREEN) {
+    if (data->pending_operation & X11_PENDING_OP_FULLSCREEN) {
         SDL_SyncWindow(window);
     }
 
@@ -1997,6 +2005,13 @@ static SDL_FullscreenResult X11_SetWindowFullscreenLegacy(SDL_VideoDevice *_this
         X11_XResizeWindow(display, data->xwindow, rect.w, rect.h);
         X11_XRaiseWindow(display, data->xwindow);
     } else {
+        // Use the position set while fullscreen, if any.
+        if (data->fs_repositioned) {
+            window->floating.x = window->windowed.x = window->pending.x;
+            window->floating.y = window->windowed.y = window->pending.y;
+            data->fs_repositioned = false;
+        }
+
         data->pending_operation |= X11_PENDING_OP_MOVE | X11_PENDING_OP_RESIZE;
         data->expected.x = window->windowed.x;
         data->expected.y = window->windowed.y;
@@ -2241,6 +2256,44 @@ bool X11_SetWindowKeyboardGrab(SDL_VideoDevice *_this, SDL_Window *window, bool 
     return true;
 }
 
+bool X11_ReconfigureWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_WindowFlags flags)
+{
+    // Internal windows may need a different visual, so they have to be recreated.
+    if (!(window->flags & SDL_WINDOW_EXTERNAL)) {
+        return false;
+    }
+
+    SDL_WindowData *data = window->internal;
+
+#ifdef SDL_VIDEO_OPENGL_EGL
+    if (data->egl_surface != EGL_NO_SURFACE) {
+        SDL_EGL_DestroySurface(_this, data->egl_surface);
+        data->egl_surface = EGL_NO_SURFACE;
+    }
+#endif
+
+    const SDL_WindowFlags old_flags = window->flags;
+    window->flags = (window->flags & ~(SDL_WINDOW_OPENGL | SDL_WINDOW_METAL | SDL_WINDOW_VULKAN)) | flags;
+    const bool use_egl = X11_WindowUsesEGL(_this, window);
+    window->flags = old_flags;
+
+    if (use_egl) {
+#ifdef SDL_VIDEO_OPENGL_EGL
+        if (!_this->egl_data) {
+            return false;
+        }
+        data->egl_surface = SDL_EGL_CreateSurface(_this, window, (NativeWindowType)data->xwindow);
+        if (data->egl_surface == EGL_NO_SURFACE) {
+            return SDL_SetError("Could not create GLES window surface");
+        }
+#else
+        return SDL_SetError("Could not create GLES window surface (EGL support not configured)");
+#endif
+    }
+
+    return true;
+}
+
 void X11_DestroyWindow(SDL_VideoDevice *_this, SDL_Window *window)
 {
     SDL_WindowData *data = window->internal;
@@ -2271,8 +2324,8 @@ void X11_DestroyWindow(SDL_VideoDevice *_this, SDL_Window *window)
 
         if (!(window->flags & SDL_WINDOW_EXTERNAL)) {
             X11_XDestroyWindow(display, data->xwindow);
-            X11_XFlush(display);
         }
+        X11_XSync(display, False);
         SDL_free(data);
 
 #ifdef SDL_VIDEO_DRIVER_X11_XFIXES
@@ -2472,6 +2525,22 @@ bool X11_SetWindowFocusable(SDL_VideoDevice *_this, SDL_Window *window, bool foc
     }
 
     return true;
+}
+
+bool X11_IsWindowResizing(SDL_Window *window)
+{
+    SDL_WindowData *data = window->internal;
+
+    if (!data->last_resize_time) {
+        return false;
+    }
+
+    const int RESIZING_LIKELY_MS = 250;
+    if ((SDL_GetTicks() - data->last_resize_time) <= RESIZING_LIKELY_MS) {
+        return true;
+    }
+    data->last_resize_time = 0;
+    return false;
 }
 
 #endif // SDL_VIDEO_DRIVER_X11

@@ -46,14 +46,14 @@ Verify any file two ways:
             "Format: RSDS, {GUID}, age, SDL3.pdb")
      and a debugger loads the .pdb only when they match.
 
-STORED SO FAR (build-ids, each verified equal to its shipped twin's; all from
-SDL 5b2815e, built 2026-12-14):
+STORED SO FAR (build-ids, each verified equal to its shipped twin's; Linux and
+Android from SDL 4cca338, built 2026-12-26):
 
-  linux-x64      42dd2dbd28c03ba252ac551d8a7714d997cac2e3   (verified 2026-12-14)
-  linux-arm64    1b1485f7505d0e6bf8e85cea5f46157b2b6d1120   (verified 2026-12-14)
-  linux-riscv64  c7d153d5dbb065d19ac4850329fd812ae5b2ab9f   (verified 2026-12-14)
-  android-arm64  6ae0cf4862dde83f56977dcfb9ce7b82e8c04fe6   (verified 2026-12-14)
-  android-x64    81703c6d643c8703317134bf65e0447f3a627d8e   (verified 2026-12-14)
+  linux-x64      3a293f668af92491d4300d4a3ca36ca893a1a3ed   (verified 2026-12-26)
+  linux-arm64    7118641b3b8639e11fb2f5e5fd9f1fa4cb6a5e5d   (verified 2026-12-26)
+  linux-riscv64  453e225074a74dfe9704cc1d6b5c42d1d2f289dc   (verified 2026-12-26)
+  android-arm64  dbad5c07e0622e795d4a32fc28ff5543aad71f22   (verified 2026-12-26)
+  android-x64    0f9e8b854951724af1eba47dea94851ec18f30b8   (verified 2026-12-26)
 
   Windows (CodeView GUID, age; built 2026-12-19 from SDL 5b2815e):
   win-x64        {AE25F59A-CE89-4FD0-AC46-0D88073187B5}, 1   (verified 2026-12-19)

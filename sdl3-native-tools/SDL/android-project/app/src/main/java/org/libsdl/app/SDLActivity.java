@@ -1,8 +1,10 @@
 package org.libsdl.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.app.NotificationManager;
 import android.app.UiModeManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipboardManager;
@@ -66,7 +68,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     private static final String TAG = "SDL";
     private static final int SDL_MAJOR_VERSION = 3;
     private static final int SDL_MINOR_VERSION = 5;
-    private static final int SDL_MICRO_VERSION = 0;
+    private static final int SDL_MICRO_VERSION = 3;
 /*
     // Display InputType.SOURCE/CLASS of events and devices
     //
@@ -369,6 +371,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         mSDLThread = null;
         mIsResumedCalled = false;
         mHasFocus = true;
+        mBackKeyTrapEnabled = false;
         mNextNativeState = NativeState.INIT;
         mCurrentNativeState = NativeState.INIT;
     }
@@ -2206,6 +2209,22 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         }
 
         Activity activity = getContext();
+
+        // POST_NOTIFICATIONS doesn't exist before Android 13, and requesting it is always denied.
+        // Report whether notifications are enabled instead, matching ContextCompat.checkSelfPermission()
+        if (Build.VERSION.SDK_INT < 33 /* Android 13 (TIRAMISU) */ &&
+            permission.equals(Manifest.permission.POST_NOTIFICATIONS)) {
+            boolean result = true;
+            if (Build.VERSION.SDK_INT >= 24 /* Android 7.0 (N) */) {
+                NotificationManager manager = (NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (manager != null) {
+                    result = manager.areNotificationsEnabled();
+                }
+            }
+            nativePermissionResult(requestCode, result);
+            return;
+        }
+
         if (activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
             activity.requestPermissions(new String[]{permission}, requestCode);
         } else {

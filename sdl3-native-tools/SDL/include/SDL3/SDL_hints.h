@@ -1633,9 +1633,7 @@ extern "C" {
  * The variable can be set to the following values:
  *
  * - "0": GameInput is not used.
- * - "1": GameInput is used.
- *
- * The default is "1" on GDK platforms, and "0" otherwise.
+ * - "1": GameInput is used. (default)
  *
  * This hint should be set before SDL is initialized.
  *
@@ -1653,9 +1651,7 @@ extern "C" {
  * The variable can be set to the following values:
  *
  * - "0": GameInput is not used to handle raw GIP devices.
- * - "1": GameInput is used.
- *
- * The default is "1" when using GameInput 3 or newer, and is "0" otherwise.
+ * - "1": GameInput is used. (default)
  *
  * This hint should be set before SDL is initialized.
  *
@@ -2929,6 +2925,14 @@ extern "C" {
  * to render an initial image to a window before the user has otherwise
  * interacted with the app.
  *
+ * In SDL 3.6.0, the "waitevent" option has been extended: you can specify
+ * "waitevent:X" where X is the maximum time to wait in milliseconds (whereas
+ * "waitevent" is an infinite wait for events). If the timeout expires,
+ * SDL_AppIterate will be called once before going back to waiting. This
+ * allows apps to have a fast response when something happens, the ability to
+ * still perform occasional upkeep when nothing happens, and not use CPU time
+ * while otherwise waiting for input.
+ *
  * On some platforms, or if you are using SDL_main instead of SDL_AppIterate,
  * this hint is ignored. When the hint can be used, it is allowed to be
  * changed at any time.
@@ -3307,19 +3311,7 @@ extern "C" {
 #define SDL_HINT_OPENGL_FORCE_SRGB_FRAMEBUFFER "SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER"
 
 /**
- * Mechanism to specify openvr_api library location
- *
- * By default, when using the OpenVR driver, it will search for the API
- * library in the current folder. But, if you wish to use a system API you can
- * specify that by using this hint. This should be the full or relative path
- * to a .dll on Windows or .so on Linux.
- *
- * \since This hint is available since SDL 3.2.0.
- */
-#define SDL_HINT_OPENVR_LIBRARY              "SDL_OPENVR_LIBRARY"
-
-/**
- * A variable controlling which orientations are allowed on iOS/Android.
+ * A variable controlling which orientations are allowed on mobile platforms.
  *
  * In some circumstances it is necessary to be able to explicitly control
  * which UI orientations are allowed.
@@ -3332,10 +3324,15 @@ extern "C" {
  * - "PortraitUpsideDown"
  *
  * If this hint isn't set, Android uses the orientation from the activity's
- * android:screenOrientation in the manifest, if any, and iOS uses the
- * orientations from the application's Info.plist.
+ * android:screenOrientation in the manifest, if any. Otherwise a resizable
+ * window allows all orientations, and a window that isn't resizable is
+ * landscape if it is wider than it is tall, and portrait otherwise.
  *
- * This hint should be set before SDL is initialized.
+ * On iOS the orientations are limited to those in the application's
+ * Info.plist, and "PortraitUpsideDown" is never allowed on iPhone.
+ *
+ * This hint can be set anytime, and affects existing windows. This hint
+ * should only be set on the main thread.
  *
  * \since This hint is available since SDL 3.2.0.
  */
@@ -4844,6 +4841,9 @@ extern "C" {
 
 /**
  * A variable controlling whether raw keyboard events are used on Windows.
+ *
+ * When raw keyboard events are enabled, Windows prevents keyboard hooks from
+ * running, so keyboard grab can't block Alt-Tab.
  *
  * The variable can be set to the following values:
  *

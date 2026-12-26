@@ -90,7 +90,7 @@ PREREQUISITES
 
   NOT required: ninja (the Visual Studio generator drives MSBuild, as ppy's
   build did), Python, Perl, nasm, MSYS2, git-bash. git is needed only if
-  ..\patches\ ever holds a patch (it does not).
+  ..\patches\ holds patches (it does).
 
 
 ================================================================================
@@ -146,7 +146,7 @@ USAGE
 ================================================================================
 THE BUILD, IN ONE PARAGRAPH
 ================================================================================
-The script copies ..\SDL to %TEMP%, applies any patches from ..\patches (none),
+The script copies ..\SDL to %TEMP%, applies the patches in ..\patches,
 and configures that copy with CMake's Visual Studio generator for the selected
 instance, -A x64 or -A ARM64, with the options in build-common.ps1
 (Get-SdlWindowsCmakeOptions): Release, SDL_SHARED=ON, SDL_STATIC=OFF, tests,
@@ -166,7 +166,7 @@ the gate on the collected file.
 HOW THIS COMPARES WITH THE ppy DLLs (SHIPPED UNTIL 2026-12-19)
 ================================================================================
 ppy/SDL3-CS 2026.722.0's CI built the shipped DLLs from SDL commit a8591d9
-(the previous snapshot; ../SDL is now 5b2815e) with (.github/workflows/build.yml + External/build.sh, for SDL):
+(the previous snapshot; ../SDL is now 4cca338) with (.github/workflows/build.yml + External/build.sh, for SDL):
 
     sed -i 's/#include <gameinput.h>/#_include <gameinput.h>/g' CMakeLists.txt
     cmake -B build -A <x64|ARM64> -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
@@ -179,7 +179,7 @@ These scripts reproduce that, and differ ONLY in:
     not have (GAMEINPUT);
   * the test library, tests and examples are not built (they are not shipped);
   * SDL_REVISION is passed explicitly from pins.env (ppy's came from git
-    describe, SDL-3.5.0-a8591d9 for their commit; ours is SDL-3.5.0-5b2815e);
+    describe, SDL-3.5.0-a8591d9 for their commit; ours is SDL-3.5.3-4cca338-codebrix);
   * /Z7 + /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:SDL3.pdb produce a .pdb (THE .pdb).
 Apart from GameInput, none of these changes the generated code. A rebuild will
 still not be
@@ -208,7 +208,7 @@ hidapi + evdev; Android: android + hidapi; macOS: SDL's macOS drivers +
 hidapi), so Windows has it too, and it costs applications that do not use
 gamepads nothing (below).
 
-WHAT SDL DOES AT 5b2815e. SDL's CMakeLists.txt (around line 2521) sets
+WHAT SDL DOES AT 5b2815e (the same at 4cca338). SDL's CMakeLists.txt (around line 2521) sets
 HAVE_GAMEINPUT_H to 1 on every Windows build and compiles its own vendored
 copy of Microsoft's GameInput loader and API header
 (..\SDL\src\core\windows\gameinput\gameinput.cpp / gameinput.h,
@@ -329,13 +329,13 @@ and must not be adopted.
   4. LoadLibrary smoke test - ..\smoke-test.c (one file, no SDL headers),
      compiled with cl for the target and the static CRT, loads the STAGED DLL
      by full path the way .NET does, resolves 24 entry points, checks
-     SDL_GetVersion() == 3005000 (pins.env SDL_VERSION_NUM), prints every
+     SDL_GetVersion() == 3005003 (pins.env SDL_VERSION_NUM), prints every
      compiled-in video, audio and render driver, initialises SDL on the DUMMY
      video driver (no display needed), creates a hidden window and a
      renderer, clears to a known colour, reads a pixel back, and quits.
 
   5. Revision - the smoke test's SDL_GetRevision() line must be
-     SDL-3.5.0-5b2815e (pins.env SDL_REVISION_STRING).
+     SDL-3.5.3-4cca338-codebrix (pins.env SDL_REVISION_STRING).
 
   6. No WebGPU - SDL's CMake summary (cmake-summary.txt) must report
      SDL_WEBGPU OFF (Test-NoWebGpu). Added 2026-12-15, before the scripts' first
@@ -368,10 +368,10 @@ run on an ARM64 Windows machine before the binary is adopted.
      Copy ..\output\staging\win-arm64\win-arm64-gate.zip to the ARM64 machine,
      unpack it into one folder, and in that folder:
 
-       .\smoke-test.exe "$PWD\SDL3.dll" 3005000
+       .\smoke-test.exe "$PWD\SDL3.dll" 3005003
 
      It must end with "SMOKE TEST PASSED" and print
-     "SDL_GetRevision  : SDL-3.5.0-5b2815e". Then record the result in
+     "SDL_GetRevision  : SDL-3.5.3-4cca338-codebrix". Then record the result in
      ..\BUILD-PROVENANCE.txt (the win-arm64 entry's "Gate" line) and in
      ..\..\native_libraries\win-arm64\SDL3.dll.provenance.txt (its
      "Gate" line).

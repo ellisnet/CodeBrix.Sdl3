@@ -7,20 +7,22 @@ repository, by:
 
 inside a digest-pinned manylinux container with the network DISABLED. Nothing
 was downloaded; the build reaches nothing outside this repository.
-Re-running that script reproduces this binary: it was built from scratch again
-on 2026-12-15 with -DSDL_WEBGPU=OFF passed explicitly (already SDL's default)
-and came out byte-identical, stripped and unstripped.
+Re-running that script rebuilds this binary the same way. (At the previous
+snapshot a second build from scratch was byte-identical; at this one it was
+built once.)
 
-SDL version       : 3.5.0 (development snapshot - NOT a tagged SDL release);
-                    CodeBrix name 3.5.0.20261214
-SDL commit        : 5b2815e50c4f1f44875cf2eb40d421ca5fe41eef ("Ignore mouse motion that was queued before our warp on macOS", 2026-12-14)
+SDL version       : 3.5.3 (development snapshot - NOT a tagged SDL release);
+                    CodeBrix name 3.5.3.20261226
+SDL commit        : 4cca33892a8d878b8eb1466c22bc71d093a0e18e ("Fixed PlayStation Vita build", 2026-12-26)
                     SDL's main branch; see sdl3-native-tools/SDL/UPSTREAM.txt
 Source            : sdl3-native-tools/SDL/ (unmodified; see SDL/UPSTREAM.txt)
-Patches applied   : none
-SDL_GetRevision() : SDL-3.5.0-5b2815e
+Patches applied   : 01-screensaver-opt-in-with-reason.patch,
+                    02-desktop-defaults-with-legacy-switch.patch
+                    (sdl3-native-tools/patches/README.txt)
+SDL_GetRevision() : SDL-3.5.3-4cca338-codebrix
 
-Built             : 2026-12-15 19:31:46 UTC
-Build duration    : 441s (wall clock inside the container)
+Built             : 2026-12-26 21:12:34 UTC
+Build duration    : 572s (wall clock inside the container)
 Build host        : Dell Precision 7770 laptop, LMDE 7, x86_64, podman
 Network           : DISABLED during this build (interfaces: lo)
 Derived image     : codebrix-sdl3-build-riscv64
@@ -30,7 +32,7 @@ Compiler          : cc (GCC) 14.3.1 20251022 (Red Hat 14.3.1-4)
 Linker            : GNU ld version 2.41-63.el10
 cmake / ninja     : 4.4.3 (pinned 4.4.3) / 1.13.2.git.kitware.jobserver-pipe-1 (pinned 1.13.2)
 CMake options     : -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF -DSDL_DEPS_SHARED=ON -DSDL_RPATH=OFF -DSDL_WEBGPU=OFF
-                    -DSDL_REVISION=SDL-3.5.0-5b2815e
+                    -DSDL_REVISION=SDL-3.5.3-4cca338-codebrix
                     arch options: -DSDL_X11_XSCRNSAVER=OFF
                     CMAKE_C_FLAGS="-g -ffile-prefix-map=/tmp/codebrix-sdl3-src=SDL -ffile-prefix-map=/tmp/codebrix-sdl3-build=build -ffile-prefix-map=/work=sdl3-native-tools"
                     CMAKE_SHARED_LINKER_FLAGS="-Wl,--build-id=sha1"
@@ -55,25 +57,25 @@ SONAME            : libSDL3.so.0   (shipped under the unversioned name libSDL3.s
                     which DllImport("SDL3") probes)
 Dynamic deps      : libc.so.6 libm.so.6
 glibc floor       : 2.38 (allowed <= 2.39)
-SDL_* exports     : 1336  (symbol version(s): SDL3_0.0.0)
-Build-id (sha1)   : c7d153d5dbb065d19ac4850329fd812ae5b2ab9f
+SDL_* exports     : 1345  (symbol version(s): SDL3_0.0.0)
+Build-id (sha1)   : 453e225074a74dfe9704cc1d6b5c42d1d2f289dc
 
-Output SHA-256    : e94e65138ab44b8cd8d11840872cec6a24e584b4e1b221b1895ec9cb902ffc31
-Output size       : 3372888 bytes
-Unstripped SHA-256: 478ba58d0ce78b943e0a4407b7d409b29e35c2b27f9c6b97b49ac5c09496ed91
-Unstripped size   : 20739256 bytes
+Output SHA-256    : 3d1e3f582c4bfdd0296baa39febd3fac366df8f1247f129b1096d486bd1d9306
+Output size       : 3410424 bytes
+Unstripped SHA-256: c5f0b10b78c848a707275cc98966b09bbc06feb9719e04124da514df1f855c46
+Unstripped size   : 20942672 bytes
                     (stored in sdl3-native-tools/unstripped/linux-riscv64/libSDL3.so)
 
 Gate              : ELF class/machine, SONAME, no RPATH/RUNPATH/TEXTREL, required
                     exports, system-only NEEDED, ldd -r clean, glibc floor,
                     matching build-ids, dlopen smoke test (SDL_GetVersion ==
-                    3005000, dummy-driver Init, window + renderer, draw and
+                    3005003, dummy-driver Init, window + renderer, draw and
                     read-back, Quit) - ALL PASSED
 
-Previous build    : SDL a8591d9 (2026-10-01, built here the same way):
-                    3372888 bytes; glibc floor 2.38 (allowed <= 2.39)
+Previous build    : SDL 5b2815e (2026-12-14, built here the same way):
+                    3372888 bytes
 
-Vendored on       : 2026-12-14
+Vendored on       : 2026-12-26
 
 LICENSE-SDL3.txt beside this file is SDL's LICENSE.txt, verbatim. SDL is
 licensed under the zlib license, Copyright (C) 1997-2026 Sam Lantinga. See
