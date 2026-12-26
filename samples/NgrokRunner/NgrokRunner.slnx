@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/NgrokRunner.Core.Tests/NgrokRunner.Core.Tests.csproj" />
+  </Folder>
+  <Project Path="src/NgrokRunner/NgrokRunner.csproj" />
+  <Project Path="src/NgrokRunner.Core/NgrokRunner.Core.csproj" />
+</Solution>

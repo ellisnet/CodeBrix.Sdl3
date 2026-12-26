@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Remove="@(SupportedPlatform)" />
+    <SupportedPlatform Include="Linux" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CodeBrix.Sdl3.ZlibLicenseForever" Version="1.0.354.110" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NgrokRunner.Core\NgrokRunner.Core.csproj" />
+  </ItemGroup>
+
+</Project>
