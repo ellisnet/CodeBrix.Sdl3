@@ -20,7 +20,9 @@ Note that the NuGet package ID and the namespace are different - there is no pac
 
 XML documentation (IntelliSense) ships alongside the assembly.
 
-CodeBrix.Sdl3 has no dependencies other than .NET. The SDL3 native library for each supported platform is inside the package.
+CodeBrix.Sdl3 has no dependencies other than .NET. The SDL3 native library for Windows, macOS and Linux is inside the package.
+
+Android applications also add `CodeBrix.Sdl3.Android.ZlibLicenseForever`, published from this repository at the same version. It carries the Android native libraries, the SDL Java bridge (`SDLActivity`) and the Android side of notifications. See [its README](https://github.com/ellisnet/CodeBrix.Sdl3/blob/main/src/CodeBrix.Sdl3.Android/README.md).
 
 ## CodeBrix.Sdl3 supports:
 
@@ -30,8 +32,8 @@ CodeBrix.Sdl3 has no dependencies other than .NET. The SDL3 native library for e
 * `SDLBool`, `Utf8String` and SDL-owned array helpers that free SDL memory when disposed
 * System notifications with one API on every supported platform - Windows toasts, the macOS notification centre, Linux desktop notifications and Android status-bar notifications - including buttons, images, priority and the user's response as an SDL event (opt-in on Android with one project property)
 * `SDLNativeWindowHandles`: the operating-system handles of an SDL window (Win32, X11, Wayland, Cocoa, UIKit, Android, KMS/DRM), ready to hand to any graphics API
-* Native libraries for nine runtime identifiers, selected automatically by NuGet: `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64`, `linux-arm64`, `linux-riscv64`, `android-x64`, `android-arm64`
-* A `net11.0-android37.1` build that carries the SDL Java bridge (`SDLActivity`) for Android applications
+* Native libraries for each desktop runtime identifier, selected automatically by NuGet: `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64`, `linux-arm64`, `linux-riscv64`
+* Android (`android-x64`, `android-arm64`) through the separate `CodeBrix.Sdl3.Android.ZlibLicenseForever` package
 
 ## Defaults for desktop applications
 
@@ -47,7 +49,7 @@ Each default is an ordinary SDL hint that an application can set, and `SDL3.UseL
 
 ## Native assets
 
-The SDL3 native library is packed under `runtimes/<rid>/native/` for every runtime identifier listed above, next to a copy of the SDL3 licence. Nothing has to be installed on the target machine and no extra package is needed - building or publishing an application for a supported runtime identifier picks up the matching binary.
+The SDL3 native library is packed under `runtimes/<rid>/native/` for every runtime identifier listed above, next to a copy of the SDL3 licence. Nothing has to be installed on the target machine and no extra package is needed on the desktop - building or publishing an application for a supported runtime identifier picks up the matching binary.
 
 The Linux libraries are built for a low glibc baseline and load SDL's windowing, input and audio backends (X11, Wayland, ALSA, PulseAudio, PipeWire and so on) at run time from whatever the system provides, so the same binary runs on current desktop distributions.
 

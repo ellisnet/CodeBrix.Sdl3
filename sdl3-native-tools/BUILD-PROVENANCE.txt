@@ -730,7 +730,7 @@ Previous build    : SDL 5b2815e (2026-12-14): 107319 bytes, 61 classes. SDL's
                     Java sources changed between the two commits, so the jar
                     and both libSDL3.so files were rebuilt together.
 
-Packing           : <EmbeddedJar> on the android target framework only
+Packing           : <EmbeddedJar> of src/CodeBrix.Sdl3.Android
                     (net11.0-android37.1).
 
 Vendored on       : 2026-12-26

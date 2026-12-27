@@ -12,25 +12,42 @@ is packaged, and the conventions the source follows.
 
 PURPOSE AND SCOPE
 =================
-This repository produces exactly one NuGet package:
+This repository produces two NuGet packages, always published together at one
+version:
 
     PackageId:  CodeBrix.Sdl3.ZlibLicenseForever
-    Assembly:   CodeBrix.Sdl3 (net10.0 and net11.0-android37.1)
+    Assembly:   CodeBrix.Sdl3 (net10.0 only)
     Project:    src/CodeBrix.Sdl3/CodeBrix.Sdl3.csproj
     License:    Zlib AND MIT (repository LICENSE: MIT)
     Consumer documentation: AGENT-README.txt (repo root; packed at the
                             package root)
 
-The package is C# bindings for SDL3 plus the SDL3 native libraries for nine
-runtime identifiers (win-x64, win-arm64, osx-x64, osx-arm64, linux-x64,
-linux-arm64, linux-riscv64, android-x64, android-arm64) and, on the android
-TFM, the SDL Java bridge jar. SDL3 core only: no SDL_image/ttf/mixer/net, no
-iOS, no 32-bit targets.
+    PackageId:  CodeBrix.Sdl3.Android.ZlibLicenseForever
+    Assembly:   CodeBrix.Sdl3.Android (net11.0-android37.1 only)
+    Project:    src/CodeBrix.Sdl3.Android/CodeBrix.Sdl3.Android.csproj
+    License:    Zlib AND MIT
+    Consumer documentation: its own README.md and AGENT-README.txt, beside the
+                            csproj
+
+CodeBrix.Sdl3 is the C# bindings for SDL3 plus the SDL3 native libraries for the
+desktop runtime identifiers (win-x64, win-arm64, osx-x64, osx-arm64, linux-x64,
+linux-arm64, linux-riscv64). CodeBrix.Sdl3.Android adds what Android needs: the
+android-x64 and android-arm64 natives, the SDL Java bridge jar and the Android
+notification backend. SDL3 core only: no SDL_image/ttf/mixer/net, no iOS, no
+32-bit targets.
+
+CODEBRIX.SDL3 CONTAINS NOTHING FOR ANDROID, AND MUST STAY THAT WAY (Jeremy,
+2026-12-26). A desktop developer - above all on a Mac - is promised that the .NET
+SDK is all they need, and must never meet an Android target, file or workload
+message because of this package. Never multi-target it to add Android; Android
+code goes in CodeBrix.Sdl3.Android. PackageTests checks the built package. (The
+bindings for SDL's own Android functions and constants, such as
+SDL_system.Android.g.cs, are ordinary generated C# and stay in CodeBrix.Sdl3.)
 
 
 REPOSITORY LAYOUT
 =================
-    src/CodeBrix.Sdl3/               the library (the only packable project)
+    src/CodeBrix.Sdl3/               the library
       (root)                         SDL3.cs (PtrToStringUTF8),
                                      SDL3.DesktopDefaults.cs (the managed side
                                      of the native patches), Utf8String,
@@ -54,14 +71,14 @@ REPOSITORY LAYOUT
                                      writes them (THE FRIENDLY OVERLOADS)
       Notifications/                 the backends behind the four hand-written
                                      notification functions in
-                                     Bindings/SDL_notification.cs: Desktop/
-                                     (SDL's own, every target framework except
-                                     android) and Android/ (a .NET
-                                     implementation - SDL has no Android
-                                     backend - android only); the csproj compiles
-                                     exactly one. AndroidNotificationRules.cs
-                                     (compiled everywhere, tested on desktop).
-                                     See NOTIFICATIONS below.
+                                     Bindings/SDL_notification.cs:
+                                     NotificationBackend.cs chooses one at run
+                                     time, Desktop/ is SDL's own. See
+                                     NOTIFICATIONS below.
+    src/CodeBrix.Sdl3.Android/       the Android package
+      Notifications/                 the Android backend (a .NET implementation -
+                                     SDL has none). AndroidNotificationRules.cs
+                                     is also compiled into the desktop tests
       buildTransitive/               packed as-is: the targets file and the
                                      manifest overlay behind the Android
                                      notification opt-in (NOTIFICATIONS)
@@ -116,10 +133,10 @@ BUILDING
     dotnet restore CodeBrix.Sdl3.slnx
     dotnet build   CodeBrix.Sdl3.slnx --configuration Release
 
-Both configurations, both library TFMs, must build with 0 warnings and 0
-errors. Building the net11.0-android37.1 TFM needs the .NET 11 SDK and its
-android workload (the repository root pins no SDK, so the newest installed is
-used; tools/sdl3_binding_generation/ pins the .NET 10 SDK for itself).
+Both configurations, both libraries, must build with 0 warnings and 0 errors.
+Building CodeBrix.Sdl3.Android, and so the whole solution, needs the .NET 11 SDK
+and its android workload; CodeBrix.Sdl3 and the tests alone do not (the
+repository root pins no SDK, so the newest installed is used; tools/sdl3_binding_generation/ pins the .NET 10 SDK for itself).
 
 NOTHING in a dotnet build reaches outside this repository: no download, no
 native compile, no file outside the repo tree. The natives are committed
@@ -127,19 +144,13 @@ binaries; the build only copies and packs them.
 
 Situational exceptions to the family csproj shape (each documented in the
 csproj):
-  - <TargetFrameworks>net10.0;net11.0-android37.1</TargetFrameworks> - the
-    family's pair for a library that needs plain .NET 10 AND Android (Jeremy,
-    2026-12-14; it replaced net10.0;net10.0-android, ruling D10) - with
-    SupportedOSPlatformVersion 33.0 on the android TFM (the
-    CodeBrix.Audio.MidiConnect shape incl. its None Remove/Include of the
-    root AGENT-README.txt pack item for the multi-target outer build). The
-    android TFM exists to carry the Java bridge as an <EmbeddedJar>. The
-    android conditions test GetTargetPlatformIdentifier(...) == 'android', not
-    one TFM string. Move to -android37.2 only once the android workload calls
-    37.2 stable (its targets' _AndroidLatestUnstableApiLevel).
-  - <Nullable>enable</Nullable> on the library: the ported binding surface uses
+  - CodeBrix.Sdl3.Android targets net11.0-android37.1 only, with
+    SupportedOSPlatformVersion 33.0; an android target is what can carry the
+    Java bridge as an <EmbeddedJar>. Move to -android37.2 only once the android
+    workload calls 37.2 stable (its targets' _AndroidLatestUnstableApiLevel).
+  - <Nullable>enable</Nullable> on both libraries: the ported binding surface uses
     `?` annotations (string? returns etc.) in its public signatures.
-  - <NoWarn>$(NoWarn);CS1591</NoWarn> on the library and the generator (ruling
+  - <NoWarn>$(NoWarn);CS1591</NoWarn> on both libraries and the generator (ruling
     D5, 2026-10-01): the public surface is overwhelmingly machine-generated and
     regenerated by script, so hand-written XML docs are not possible there.
     GenerateDocumentationFile stays true. This is the ONLY permitted NoWarn -
@@ -254,34 +265,36 @@ they set SDL_HINT_VIDEO_DRIVER to "dummy".
 
 PACKAGING AND PUBLISHING
 ========================
-GeneratePackageOnBuild is true, so every build of the library emits a fresh
-.nupkg under src/CodeBrix.Sdl3/bin/<Configuration>/.
+GeneratePackageOnBuild is true, so every build of the solution emits a fresh
+.nupkg under each library's bin/<Configuration>/.
 
-Versioning is the CodeBrix date-stamped scheme, computed in the csproj from
+Versioning is the CodeBrix date-stamped scheme, computed in each csproj from
 System.DateTime.UtcNow as 1.<years-since-2026>.<day-of-year>.<minute-of-day>.
-It is NOT SemVer. Two builds inside the same UTC minute produce the SAME
-version - never publish two packages from one minute. Do not replace the
-version block with a literal <Version>.
 
-What ships inside the nupkg:
+What ships inside the CodeBrix.Sdl3 nupkg:
     lib/net10.0/CodeBrix.Sdl3.dll + .xml
-    lib/net11.0-android37.1/CodeBrix.Sdl3.dll + .xml (+ the embedded jar)
-    runtimes/<rid>/native/<SDL3 binary> + LICENSE-SDL3.txt, for each of the
-      nine RIDs
+    runtimes/<rid>/native/<SDL3 binary> + LICENSE-SDL3.txt, for each desktop RID
     icon-codebrix-128.png, README.md, AGENT-README.txt,
       THIRD-PARTY-NOTICES.txt (all four from the repo root)
-    buildTransitive/CodeBrix.Sdl3.ZlibLicenseForever.targets +
-      CodeBrix.Sdl3.Notifications.AndroidManifest.xml (from
-      src/CodeBrix.Sdl3/buildTransitive/): the Android notification opt-in
-      (NOTIFICATIONS below)
-NOT packed: the .provenance.txt files, MAINTAINER-README.txt, EXTRAS-README.txt, README-INDEX.txt, tools/,
+What ships inside the CodeBrix.Sdl3.Android nupkg:
+    lib/net11.0-android37.1/CodeBrix.Sdl3.Android.dll + .xml, and the .aar the
+      SDK writes for the embedded jar
+    runtimes/android-x64/native/ and runtimes/android-arm64/native/: libSDL3.so
+      + LICENSE-SDL3.txt
+    buildTransitive/CodeBrix.Sdl3.Android.ZlibLicenseForever.targets +
+      CodeBrix.Sdl3.Notifications.AndroidManifest.xml: the notification opt-in
+      (NOTIFICATIONS below). NuGet imports the targets file only while it is
+      named after the package.
+    icon-codebrix-128.png and THIRD-PARTY-NOTICES.txt from the repo root; its own
+      README.md and AGENT-README.txt
+NOT packed (either package): the .provenance.txt files, MAINTAINER-README.txt, EXTRAS-README.txt, README-INDEX.txt, tools/,
 sdl3-native-tools/.
 
-Every native pack item is conditional on its file existing, so the project
+Every desktop native pack item is conditional on its file existing, so the project
 builds while natives are still being produced. A RELEASE package must carry
-all nine binaries and the jar: before publishing, unzip the .nupkg and check
-that runtimes/ holds nine <rid>/native/ folders, each with its binary and
-LICENSE-SDL3.txt, and that a lib/net11.0-android37.1/ folder is present. The
+every binary and the jar: PackageTests opens both packages and checks each
+binary against the committed file, so run the tests in Release after the build
+that is published. It SKIPS when a package is not in bin/<Configuration>/. The
 PackagePath values use forward slashes and no trailing separator (an empty
 path segment can stop NuGet selecting the native).
 
@@ -352,8 +365,8 @@ PROVENANCE / VENDORED SOURCES
     this SDK a lower floor links CoreMedia as @rpath/libswiftCoreMedia.dylib and
     the dylib cannot load (sdl3-native-tools/macos/README.txt, THE MINIMUM macOS
     VERSION). The managed tests (115/115) passed against osx-arm64. Building the
-    whole solution on a Mac needs a JDK 21+ for the android TFM; without one,
-    test with `dotnet test --project tests/CodeBrix.Sdl3.Tests`.
+    whole solution on a Mac needs the android workload and a JDK 21+ for
+    CodeBrix.Sdl3.Android; without them, test with `dotnet test --project tests/CodeBrix.Sdl3.Tests`.
   - Components inside SDL's own source tree that are compiled into the
     natives under their own licenses - HIDAPI (BSD option), yuv2rgb (BSD-3)
     and, on Windows, Microsoft's GameInput loader (MIT):
@@ -413,12 +426,16 @@ reports "unsupported"). So:
     signatures ClangSharp generates. They forward to an internal
     NotificationBackend. The rest of SDL_notification.h (types, property
     names) is generated as usual.
-  - CodeBrix.Sdl3.csproj compiles Notifications/Desktop/ (P/Invoke into SDL)
-    for every target framework except android, and Notifications/Android/
-    for android. No #if in the public surface: the public methods are one
-    file compiled into both assemblies, so code built against either runs
-    against the other.
-  - The Android backend: Android's NotificationManager; channels per priority
+  - NotificationBackend chooses the implementation at run time:
+    Notifications/Desktop/ (P/Invoke into SDL), or on Android
+    AndroidNotificationBackend in CodeBrix.Sdl3.Android. CodeBrix.Sdl3 cannot
+    reference that assembly, so it finds the class BY NAME
+    (NotificationBackend.AndroidBackendTypeName), in the constant
+    Type.GetType form the trimmer understands. Do not rename the class, its
+    namespace or its assembly; PackageTests checks them. Without the package it
+    throws PlatformNotSupportedException naming it - not SDL_SetError, because
+    such an application has no SDL library either.
+  - The Android backend (src/CodeBrix.Sdl3.Android/Notifications/): Android's NotificationManager; channels per priority
     and sound (AndroidNotificationRules.cs, platform-neutral and unit
     tested); buttons through NotificationActionReceiver, a body tap through
     NotificationTapActivity (an invisible trampoline - Android 12+ forbids
@@ -452,8 +469,7 @@ reports "unsupported"). So:
   - When the SDL snapshot moves: diff the four functions' signatures in a
     scratch generation without the rsp, and compare SDL's backends for new
     properties the Android backend should map. If SDL ever gains an Android
-    backend, Notifications/Android/ can be retired for it - behind the same
-    signatures.
+    backend, ours can be retired for it - behind the same signatures.
 
 OUR CHANGES TO SDL (Jeremy, 2026-12-26)
 =======================================

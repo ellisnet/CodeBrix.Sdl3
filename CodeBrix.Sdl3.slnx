@@ -16,4 +16,5 @@
     <Project Path="tests/CodeBrix.Sdl3.Tests/CodeBrix.Sdl3.Tests.csproj" />
   </Folder>
   <Project Path="src/CodeBrix.Sdl3/CodeBrix.Sdl3.csproj" />
+  <Project Path="src/CodeBrix.Sdl3.Android/CodeBrix.Sdl3.Android.csproj" />
 </Solution>

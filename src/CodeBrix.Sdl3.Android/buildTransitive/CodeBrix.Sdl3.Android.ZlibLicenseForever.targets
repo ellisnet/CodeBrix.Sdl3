@@ -11,7 +11,7 @@
     the android.permission.POST_NOTIFICATIONS declaration - into the application's manifest. Without
     the property nothing is added, and the notification functions fail with an SDL_GetError message
     that names this property. Declaring the permission in the application's own AndroidManifest.xml
-    works the same way. Nothing here affects any other platform.
+    works the same way.
   -->
   <ItemGroup Condition="'$(CodeBrixSdl3AndroidNotifications)' == 'true' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <AndroidManifestOverlay Include="$(MSBuildThisFileDirectory)CodeBrix.Sdl3.Notifications.AndroidManifest.xml" />

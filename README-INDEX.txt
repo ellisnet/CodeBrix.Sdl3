@@ -11,7 +11,12 @@ AGENT-README FILES (consumer documentation, one per NuGet package)
 ------------------------------------------------------------------
   AGENT-README.txt
       CodeBrix.Sdl3.ZlibLicenseForever - C# bindings for SDL3 with the SDL3
-      native libraries for Windows, macOS, Linux and Android included.
+      native libraries for Windows, macOS and Linux included.
+      License: Zlib AND MIT.
+  src/CodeBrix.Sdl3.Android/AGENT-README.txt
+      CodeBrix.Sdl3.Android.ZlibLicenseForever - Android support for
+      CodeBrix.Sdl3: the android native libraries, the SDL Java bridge and
+      notifications. Added by Android applications only, at the same version.
       License: Zlib AND MIT.
 
 MAINTAINER AND EXTRAS
@@ -27,6 +32,8 @@ GENERAL
 -------
   README.md
       Human-facing overview shown on GitHub and nuget.org.
+  src/CodeBrix.Sdl3.Android/README.md
+      The nuget.org page of CodeBrix.Sdl3.Android.ZlibLicenseForever.
   README-INDEX.txt
       This file.
   THIRD-PARTY-NOTICES.txt

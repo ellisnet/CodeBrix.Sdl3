@@ -1,10 +1,13 @@
+// Also compiled into CodeBrix.Sdl3.Tests, which has nullable annotations off.
+#nullable enable
+
 using System;
 using System.Globalization;
 using System.Threading;
 
 namespace CodeBrix.Sdl3;
 
-/// <summary>Android notification channel importance, mirrored so the rules compile on every target.</summary>
+/// <summary>Android notification channel importance, mirrored so the rules compile in the desktop tests too.</summary>
 internal enum AndroidChannelImportance
 {
     Low,

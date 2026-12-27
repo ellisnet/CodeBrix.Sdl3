@@ -34,8 +34,8 @@ FILES
                             not follow the upstream project's tool versions)
   global.json               the .NET 10 SDK (LTS), 10.0.405 or a later 10.0.4xx,
                             for this folder only (the rest of the repository
-                            builds with the .NET 11 SDK because of its Android
-                            target)
+                            builds with the .NET 11 SDK because of
+                            CodeBrix.Sdl3.Android)
   Containerfile             the image the script runs in (see THE CONTAINER)
   .dockerignore             limits the image's build context to global.json and
                             .config/dotnet-tools.json
@@ -67,8 +67,8 @@ ClangSharp would generate:
   SDL_notification.rsp  SDL_RequestNotificationPermission,
                         SDL_ShowNotificationWithProperties, SDL_ShowNotification,
                         SDL_RemoveNotification - one signature for every
-                        platform; on Android they run CodeBrix.Sdl3's own .NET
-                        backend, as SDL has none (MAINTAINER-README.txt,
+                        platform; on Android they run the .NET backend of
+                        CodeBrix.Sdl3.Android, as SDL has none (MAINTAINER-README.txt,
                         NOTIFICATIONS)
 The friendly overloads of hand-written methods are generated as for any other
 (FriendlyOverloads/SDL_<header>.cs, named after the hand-written file).

@@ -13,11 +13,12 @@ using Android.Media;
 namespace CodeBrix.Sdl3;
 
 /// <summary>
-/// The notification backend of the android target framework. SDL has no Android notification
+/// The notification backend of Android. SDL has no Android notification
 /// backend (its Android build compiles the stub that reports "unsupported"), so CodeBrix.Sdl3
 /// implements SDL_notification.h here, on Android's NotificationManager, behind the same public
-/// signatures as the desktop backend (Notifications/Desktop/, which calls SDL). The mapping rules
-/// shared with the tests are in <see cref="AndroidNotificationRules"/>.
+/// signatures as the desktop backend (which calls SDL, in CodeBrix.Sdl3). CodeBrix.Sdl3 finds this
+/// class BY NAME (NotificationBackend.AndroidBackendTypeName there), so its name, namespace,
+/// assembly and public parameterless constructor are fixed. The mapping rules shared with the tests are in <see cref="AndroidNotificationRules"/>.
 /// </summary>
 /// <remarks>
 /// What an app sees, compared with desktop:
@@ -38,7 +39,7 @@ namespace CodeBrix.Sdl3;
 /// channel, which the user sees in the app's notification settings.</item>
 /// </list>
 /// </remarks>
-internal static unsafe class NotificationBackend
+internal sealed unsafe class AndroidNotificationBackend : INotificationBackend
 {
     /// <summary>Intent extra: the notification ID (int).</summary>
     internal const string ExtraNotificationId = "org.codebrix.sdl3.notification.ID";
@@ -67,7 +68,7 @@ internal static unsafe class NotificationBackend
     // shade by an earlier process means nothing to this one (and SDL may not even be running).
     private static readonly ConcurrentDictionary<uint, byte> ShownIds = new();
 
-    internal static SDLBool RequestPermission()
+    public SDLBool RequestPermission()
     {
         try
         {
@@ -93,7 +94,7 @@ internal static unsafe class NotificationBackend
     {
     }
 
-    internal static uint ShowWithProperties(SDL_PropertiesID props)
+    public uint ShowWithProperties(SDL_PropertiesID props)
     {
         if (props == 0)
         {
@@ -122,7 +123,7 @@ internal static unsafe class NotificationBackend
         return Post(content);
     }
 
-    internal static uint Show(byte* title, byte* message, SDL_Surface* image, SDL_NotificationAction* actions, int num_actions)
+    public uint Show(byte* title, byte* message, SDL_Surface* image, SDL_NotificationAction* actions, int num_actions)
     {
         var titleText = SDL3.PtrToStringUTF8(title);
         if (titleText == null)
@@ -144,7 +145,7 @@ internal static unsafe class NotificationBackend
         return Post(content);
     }
 
-    internal static SDLBool Remove(uint notification)
+    public SDLBool Remove(uint notification)
     {
         try
         {

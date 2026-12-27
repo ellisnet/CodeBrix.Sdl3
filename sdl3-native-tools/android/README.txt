@@ -114,8 +114,8 @@ android.toolchain.cmake and these options:
 
 then strips with llvm-strip --strip-unneeded and cross-compiles ../smoke-test.c
 for the ABI. The API floor is 33, NOT the 21 that SDL's Gradle project and ppy's
-CI use: 33 is the CodeBrix Android floor (dav1d, Audio.Android, and the
-package's android-TFM SupportedOSPlatformVersion).
+CI use: 33 is the CodeBrix Android floor (dav1d, Audio.Android, and
+CodeBrix.Sdl3.Android's SupportedOSPlatformVersion).
 
 Each ../output/android-<arch>/ gets libSDL3.so, unstripped/libSDL3.so (with
 DWARF), LICENSE-SDL3.txt (SDL's LICENSE.txt verbatim), smoke-test,

@@ -1,9 +1,14 @@
 THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
 
+This file is packed into both packages built from this repository -
+CodeBrix.Sdl3.ZlibLicenseForever and CodeBrix.Sdl3.Android.ZlibLicenseForever -
+and covers both. "CodeBrix.Sdl3" below means the two together unless a path or a
+package is named.
+
 CodeBrix.Sdl3 is a set of C# bindings for SDL3 (Simple DirectMedia Layer 3),
 packaged together with the SDL3 native libraries. The managed bindings are a
 port of the ppy/SDL3-CS project (notice 1); most of the binding source is
-machine-generated from the SDL3 C headers, and the package redistributes the
+machine-generated from the SDL3 C headers, and the packages redistribute the
 SDL3 native libraries and a Java bridge built from SDL's own sources (notice 2).
 A small attribute file comes from JetBrains Annotations (notice 3). One public
 C header from libdecor is vendored for building the Linux natives and is never
@@ -75,7 +80,7 @@ repository.
        friendly overloads, written by the ported overload code below (they
        were the output of SDL3-CS's source generator): every file in that
        folder
-     Android binding transforms - src/CodeBrix.Sdl3/Transforms/:
+     Android binding transforms - src/CodeBrix.Sdl3.Android/Transforms/:
        Metadata.xml, EnumFields.xml, EnumMethods.xml
      Friendly-overload code (not packed; part of the binding tool; its output
        is committed in src/CodeBrix.Sdl3/Bindings/FriendlyOverloads/) -
@@ -191,10 +196,10 @@ repository.
         notice verbatim at the top of every file. The hand-written binding
         partials in src/CodeBrix.Sdl3/Bindings/ also restate SDL macros and
         constants from those headers.
-     b. NATIVE BINARIES. The package REDISTRIBUTES the SDL3 native library in
+     b. NATIVE BINARIES. The packages REDISTRIBUTE the SDL3 native library in
         binary form, committed under native_libraries/<rid>/ and packed under
         runtimes/<rid>/native/ with SDL's LICENSE.txt beside each copy as
-        LICENSE-SDL3.txt:
+        LICENSE-SDL3.txt. In CodeBrix.Sdl3:
           runtimes/win-x64/native/SDL3.dll
           runtimes/win-arm64/native/SDL3.dll
           runtimes/osx-x64/native/libSDL3.dylib
@@ -202,13 +207,14 @@ repository.
           runtimes/linux-x64/native/libSDL3.so
           runtimes/linux-arm64/native/libSDL3.so
           runtimes/linux-riscv64/native/libSDL3.so
+        In CodeBrix.Sdl3.Android:
           runtimes/android-x64/native/libSDL3.so
           runtimes/android-arm64/native/libSDL3.so
         Each binary has a .provenance.txt beside it in native_libraries/
         recording how it was built or where it was adopted from, with its
         SHA-256; sdl3-native-tools/BUILD-PROVENANCE.txt has the full record.
         Nothing is downloaded during a build.
-     c. JAVA BRIDGE. The net11.0-android37.1 assembly embeds SDL3AndroidBridge.jar,
+     c. JAVA BRIDGE. The CodeBrix.Sdl3.Android assembly embeds SDL3AndroidBridge.jar,
         compiled from the org.libsdl.app Java sources in SDL's android-project
         (SDLActivity and its companions).
 

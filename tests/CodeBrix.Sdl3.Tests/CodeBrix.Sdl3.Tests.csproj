@@ -9,6 +9,11 @@
     <ProjectReference Include="..\..\src\CodeBrix.Sdl3\CodeBrix.Sdl3.csproj" />
   </ItemGroup>
 
+  <!-- Platform-neutral code of the Android package, which this net10.0 project cannot reference. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\CodeBrix.Sdl3.Android\Notifications\AndroidNotificationRules.cs" Link="Notifications\AndroidNotificationRules.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">

@@ -9,8 +9,8 @@ OVERVIEW
 CodeBrix.Sdl3 is a set of C# bindings for SDL3 (Simple DirectMedia Layer 3),
 the cross-platform C library for windows, input, gamepads, audio, cameras, 2D
 rendering, the SDL GPU API and the rest of the SDL3 API - together with the
-SDL3 native library for nine runtime identifiers. It targets .NET 10 or later
-(net10.0, plus net11.0-android37.1 for Android applications).
+SDL3 native library for Windows, macOS and Linux. It targets .NET 10 or later
+(net10.0). Android applications add a second package - see ANDROID.
 
 The bindings are a near one-to-one projection of the SDL3 C API: the same
 function, struct, enum and constant names as the C headers, as static members
@@ -165,8 +165,6 @@ native library under runtimes/<rid>/native/ for:
     linux-x64      libSDL3.so
     linux-arm64    libSDL3.so
     linux-riscv64  libSDL3.so
-    android-x64    libSDL3.so
-    android-arm64  libSDL3.so
 
 Each sits next to LICENSE-SDL3.txt. The .NET host picks the right one for the
 running platform (a framework-dependent `dotnet run` uses the deps.json entry;
@@ -177,12 +175,8 @@ X11 / Wayland / ALSA / PulseAudio / PipeWire backends at run time from the
 system, so a missing backend simply is not offered rather than failing to
 load.
 
-ANDROID: reference the package from a net11.0-android application (Android API
-37.1 or later as the target platform; the minimum supported OS stays API 33).
-The net11.0-android37.1 build of the assembly additionally carries the SDL Java bridge
-(the org.libsdl.app classes, bound to C# in the Org.Libsdl.App namespace), and
-the android natives arrive in the APK automatically. SDL on Android REQUIRES
-that the application's activity is an SDLActivity - see "ANDROID" below.
+ANDROID: the application adds CodeBrix.Sdl3.Android.ZlibLicenseForever - see
+"ANDROID" below.
 
 
 KEY NAMESPACES / USINGS
@@ -191,8 +185,6 @@ KEY NAMESPACES / USINGS
                                            // SDLArray<T> and friends
     using static CodeBrix.Sdl3.SDL3;       // every SDL_* function and constant
                                            // without the "SDL3." prefix
-
-    using Org.Libsdl.App;                  // Android only: SDLActivity
 
 There are no other public namespaces. (JetBrains.Annotations attributes in the
 assembly are internal.)
@@ -348,12 +340,12 @@ nothing about any graphics API, and creates nothing:
 
 NOTIFICATIONS (ONE API, EVERY PLATFORM)
 =======================================
-SDL's system notifications (SDL_notification.h) work on every platform this
-package ships for, with the SAME C# code: Windows toasts, the macOS
+SDL's system notifications (SDL_notification.h) work on every supported
+platform, with the SAME C# code: Windows toasts, the macOS
 notification centre, Linux desktop notifications (freedesktop D-Bus, or the
 desktop portal inside Flatpak/Snap) and Android status-bar notifications.
-Desktop uses SDL's own backends; SDL has none for Android, so on Android
-CodeBrix.Sdl3 implements the same four functions itself, in .NET. Write the
+Desktop uses SDL's own backends; SDL has none for Android, so the
+CodeBrix.Sdl3.Android package implements the same four functions, in .NET. Write the
 code once and do not branch on the operating system:
 
     SDL_SetAppMetadata("My App", "1.0", "com.example.myapp"); // before SDL_Init
@@ -419,34 +411,10 @@ What differs per platform is SETUP, not code:
   - Linux: a notification server on the session D-Bus (every desktop has
     one). SDL_SetAppMetadata's name is shown; with no .desktop file for the
     identifier, also set the header icon.
-  - Android: notifications are OPT-IN, because they need a permission in
-    the app's manifest. An app that shows notifications sets, in its
-    project file:
-
-        <PropertyGroup>
-          <CodeBrixSdl3AndroidNotifications>true</CodeBrixSdl3AndroidNotifications>
-        </PropertyGroup>
-
-    and the package adds android.permission.POST_NOTIFICATIONS to the app's
-    manifest (declaring that permission in the app's own AndroidManifest.xml
-    works too). Without it, no permission is added and every notification
-    call fails, with SDL_GetError naming the property. Then call
-    SDL_RequestNotificationPermission (it shows Android's dialog through
-    the SDLActivity); until the user allows it, showing fails with the reason
-    in SDL_GetError. Android-specific behaviour, all automatic:
-      * at most 3 buttons are shown; a button press also dismisses the
-        notification; tapping the notification brings the app to the front
-        and reports "default";
-      * priority and sound become notification CHANNELS (Low / Normal /
-        Important / Critical, plus silent and custom-sound variants), which the
-        user can adjust in the app's notification settings; a custom sound is
-        a res/raw resource name ("chime" or "chime.ogg") or a content:// or
-        android.resource:// URI;
-      * transient notifications are removed after 10 seconds;
-      * the small status-bar icon is the header icon resource if set, otherwise
-        the app's launcher icon;
-      * events arrive only for notifications the running process showed (after
-        the app was killed, a tap still opens the app but reports nothing).
+  - Android: notifications are OPT-IN with one property in the application's
+    project file, because they need a permission in its manifest. The setup and
+    Android's own behaviour are in the guide of the package
+    CodeBrix.Sdl3.Android.ZlibLicenseForever (see ANDROID below).
 
 
 APPLICATION HOSTS: BUILD ON SDL'S MAIN CALLBACKS (STRONGLY RECOMMENDED)
@@ -626,24 +594,14 @@ message. Check every return value that can fail.
 
 ANDROID
 -------
-SDL on Android is driven by its Java activity. The application's main activity
-must derive from Org.Libsdl.App.SDLActivity; override GetLibraries() to load
-only "SDL3" and override Main() to run your C# entry point on SDL's thread:
-
-    using Android.App;
-    using Org.Libsdl.App;
-
-    [Activity(Label = "My SDL App", MainLauncher = true)]
-    public class MainActivity : SDLActivity
-    {
-        protected override string[] GetLibraries() => ["SDL3"];
-
-        protected override void Main() => MyGame.Run();   // your SDL loop
-    }
-
-SDL_Init and the rest of the API are then used exactly as on the desktop,
-from inside Main(). The android natives and the Java bridge come from the
-package; the activity class is the only Android-specific code.
+Android support is a package of its own, CodeBrix.Sdl3.Android.ZlibLicenseForever
+(target net11.0-android37.1 or later, Android 13 / API 33 and later, ARM64 and
+x64). Add it to the ANDROID APPLICATION project, at the same version as this
+package. It carries the android natives, the SDL Java bridge (SDLActivity, which
+the application's main activity must derive from) and the Android notification
+backend. A net10.0 library shared by desktop and Android applications references
+only this package. The SDL_* API is the same everywhere. The guide:
+https://github.com/ellisnet/CodeBrix.Sdl3/blob/main/src/CodeBrix.Sdl3.Android/AGENT-README.txt
 
 
 COMPLETE EXAMPLES
@@ -816,14 +774,10 @@ COMMON PITFALLS TO AVOID
   - Treating SDLBool as an int: compare with true/false or use it as bool.
   - Not checking returns: a null SDL_Window* or false from SDL_Init is a
     failure with a message in SDL_GetError(), never an exception.
-  - Android: an activity that is not an SDLActivity (or that does not
-    override GetLibraries to include "SDL3") leaves SDL uninitialized.
-  - Android: notifications without <CodeBrixSdl3AndroidNotifications>true
-    </CodeBrixSdl3AndroidNotifications> in the app's project file (or the
-    POST_NOTIFICATIONS permission in its manifest) - every notification call
-    fails, and SDL_GetError says so.
+  - Android: an application that references only this package has no SDLActivity
+    and no native library. Add CodeBrix.Sdl3.Android.ZlibLicenseForever.
   - Running on a runtime identifier that is not listed above (win-x86,
-    linux-x86, linux-arm, android-arm/x86, iOS): there is no native library
+    linux-x86, linux-arm, iOS): there is no native library
     for it and the first call throws DllNotFoundException.
 
 
@@ -831,8 +785,8 @@ WHAT THIS PACKAGE DOES NOT DO
 =============================
   - No SDL_image, SDL_ttf, SDL_mixer or SDL_net bindings or natives - SDL3
     core only.
-  - No iOS, win-x86, linux-x86, 32-bit ARM (linux-arm, android-arm) or
-    android-x86 natives.
+  - No iOS, win-x86, linux-x86 or linux-arm natives. The Android natives are in
+    CodeBrix.Sdl3.Android.ZlibLicenseForever.
   - No higher-level object model (no Window class, no game loop) - it is the
     SDL3 API as SDL defines it.
   - No managed wrappers around variadic functions (see COMMON PITFALLS).
@@ -879,14 +833,13 @@ QUICK REFERENCE CARD
     Headless        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy")
     Native handles  SDLNativeWindowHandles.FromWindow(window) -> System + HWND/X11/Wayland/...
     Notifications   SDL_RequestNotificationPermission(); SDL_ShowNotification(title, msg, null, null, 0) - same code on all platforms
-    Android notif.  <CodeBrixSdl3AndroidNotifications>true</CodeBrixSdl3AndroidNotifications> in the app's project file (opt-in)
     App host        SDL_EnterAppMainCallbacks(0, null, &AppInit, &AppIterate, &AppEvent, &AppQuit)
     Live resize     main callbacks, or an event watch on SDL_EVENT_WINDOW_EXPOSED with data1 == 1
     Version         SDL_GetVersion(), SDL_GetRevision(), SDL_VERSION
-    Android         MainActivity : Org.Libsdl.App.SDLActivity
+    Android         also add CodeBrix.Sdl3.Android.ZlibLicenseForever to the application
     Variadics       Windows only - use the non-variadic alternative
 
-Target: .NET 10 or later (net10.0), and net11.0-android37.1 for Android
+Target: .NET 10 or later (net10.0)
 License: Zlib AND MIT
 
 

@@ -4,11 +4,11 @@ Samples, tools and other content in this repository that is not part of a NuGet
 package
 ================================================================================
 
-This repository ships no sample applications or demos. Exactly one project is
-packable - src/CodeBrix.Sdl3 - and everything else listed below exists to
-build, regenerate, test or document it. None of it is included in the
-CodeBrix.Sdl3.ZlibLicenseForever package except the committed native binaries
-(and LICENSE-SDL3.txt beside each), which the package redistributes.
+The packable projects are src/CodeBrix.Sdl3 and src/CodeBrix.Sdl3.Android;
+everything listed below exists to build, regenerate, test, show or document
+them. None of it is included in their packages except the committed native
+binaries (and LICENSE-SDL3.txt beside each) and the Java bridge jar, which the
+packages redistribute.
 
 For runnable, compilable usage of the library, read the test project: the
 "WORKING EXAMPLES ON GITHUB" section of AGENT-README.txt maps
@@ -61,10 +61,10 @@ NATIVE LIBRARIES
                                      verbatim) and <binary>.provenance.txt
     native_libraries/android/        SDL3AndroidBridge.jar + its provenance
 
-The committed binaries the library csproj packs under runtimes/<rid>/native/
-(the jar becomes an EmbeddedJar of the net11.0-android37.1 build). The nine RIDs:
-win-x64, win-arm64, osx-x64, osx-arm64, linux-x64, linux-arm64, linux-riscv64,
-android-x64, android-arm64. Each .provenance.txt records how that file was
+The committed binaries the library projects pack under runtimes/<rid>/native/:
+CodeBrix.Sdl3 packs win-x64, win-arm64, osx-x64, osx-arm64, linux-x64, linux-arm64
+and linux-riscv64; CodeBrix.Sdl3.Android packs android-x64 and android-arm64, and
+embeds the jar in its assembly. Each .provenance.txt records how that file was
 produced (built here from the vendored SDL source, or adopted from a recorded
 upstream build) and the SDL commit it came from, with its SHA-256 and size. The
 provenance files are not packed.

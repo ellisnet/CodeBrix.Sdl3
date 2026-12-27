@@ -6,12 +6,10 @@ namespace CodeBrix.Sdl3;
 //
 // On Windows, macOS and Linux they call SDL, whose notification backends (Windows toasts, the
 // macOS notification centre, freedesktop D-Bus / the desktop portal) are compiled into the
-// shipped natives - Notifications/Desktop/NotificationBackend.cs. SDL has no Android
-// notification backend (its Android build gets the stub that only reports "unsupported"), so on
-// the android target framework CodeBrix.Sdl3 implements them itself, in .NET, on Android's
-// NotificationManager - Notifications/Android/. Which file is compiled is decided by the target
-// framework in CodeBrix.Sdl3.csproj; the public signatures below are identical in both builds,
-// so code compiled against either one runs against the other.
+// shipped natives - Notifications/Desktop/. SDL has no Android notification backend (its Android
+// build gets the stub that only reports "unsupported"), so on Android CodeBrix.Sdl3 implements
+// them itself, in .NET, on Android's NotificationManager - in the CodeBrix.Sdl3.Android package.
+// NotificationBackend chooses between the two at run time.
 //
 // The signatures are exactly what ClangSharp generates for SDL_notification.h, which is why
 // tools/sdl3_binding_generation/rsp/SDL_notification.rsp excludes them from generation (the
@@ -26,14 +24,14 @@ public static unsafe partial class SDL3
     /// <remarks>
     /// True means only that the platform supports notifications and the request was issued; it
     /// does not say whether the user allowed them. On Android it asks for the
-    /// POST_NOTIFICATIONS runtime permission (declared for the app by CodeBrix.Sdl3), through
+    /// POST_NOTIFICATIONS runtime permission (declared for the app by CodeBrix.Sdl3.Android), through
     /// the SDLActivity, and returns true at once when the permission is already granted.
     /// </remarks>
     /// <returns>True on success, false on failure (call SDL_GetError for the reason).</returns>
     [return: NativeTypeName("bool")]
     public static SDLBool SDL_RequestNotificationPermission()
     {
-        return NotificationBackend.RequestPermission();
+        return NotificationBackend.Current.RequestPermission();
     }
 
     /// <summary>
@@ -45,7 +43,7 @@ public static unsafe partial class SDL3
     [return: NativeTypeName("SDL_NotificationID")]
     public static uint SDL_ShowNotificationWithProperties(SDL_PropertiesID props)
     {
-        return NotificationBackend.ShowWithProperties(props);
+        return NotificationBackend.Current.ShowWithProperties(props);
     }
 
     /// <summary>
@@ -60,7 +58,7 @@ public static unsafe partial class SDL3
     [return: NativeTypeName("SDL_NotificationID")]
     public static uint SDL_ShowNotification([NativeTypeName("const char *")] byte* title, [NativeTypeName("const char *")] byte* message, SDL_Surface* image, SDL_NotificationAction* actions, int num_actions)
     {
-        return NotificationBackend.Show(title, message, image, actions, num_actions);
+        return NotificationBackend.Current.Show(title, message, image, actions, num_actions);
     }
 
     /// <summary>
@@ -71,6 +69,6 @@ public static unsafe partial class SDL3
     [return: NativeTypeName("bool")]
     public static SDLBool SDL_RemoveNotification([NativeTypeName("SDL_NotificationID")] uint notification)
     {
-        return NotificationBackend.Remove(notification);
+        return NotificationBackend.Current.Remove(notification);
     }
 }
